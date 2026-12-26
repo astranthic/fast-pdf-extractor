@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>blitzpdf: PDF text extractor in Rust</title>
-<meta name="description" content="blitzpdf is a PDF text extractor written in Rust with no dependencies.">
-<link rel="icon" href="data:,">
+<title>romapdf: fast PDF text extraction for Python, Node.js and Rust</title>
+<meta name="description" content="romapdf turns PDF into text, very fast. For Python, Node.js, Next.js, the browser and Rust. No dependencies.">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
 <style>
 @font-face { font-family: "Mona Sans"; src: url("mona-sans-var.woff2") format("woff2"); font-weight: 200 900; font-stretch: 75% 125%; font-display: swap; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -52,14 +52,14 @@ dd { max-width: 560px; }
 </head>
 <body>
 <header>
-  <h1>blitzpdf</h1>
-  <p class="lead">blitzpdf is a program and Rust library that extracts the text from PDF files, with no dependencies.</p>
-  <p><a href="https://github.com/MohammedAlshami/blitzpdf">Source code on GitHub</a></p>
+  <h1>romapdf</h1>
+  <p class="lead">romapdf extracts the text from PDF files, very fast. For Python, Node.js and Rust, with no dependencies.</p>
+  <p><a href="https://github.com/astranthic/romapdf">Source code on GitHub</a></p>
 </header>
 
 <main>
-  <video controls playsinline preload="metadata" src="blitzpdf.mp4" aria-label="Video: blitzpdf reads 10,000 papers, 196,416 pages, in 7.5 seconds">
-    <a href="blitzpdf.mp4">Watch the video</a>
+  <video controls playsinline preload="metadata" src="romapdf.mp4" aria-label="Video: romapdf reads 10,000 papers, 196,416 pages, in 7.5 seconds">
+    <a href="romapdf.mp4">Watch the video</a>
   </video>
 
   <section>
@@ -78,7 +78,7 @@ dd { max-width: 560px; }
     <h2>Benchmark</h2>
     <p>Time to read 10,000 academic papers, 196,416 pages, on all cores of a laptop. A shorter bar is better.</p>
     <div id="bench"></div>
-    <noscript><p>The chart needs JavaScript. The results are also in the <a href="https://github.com/MohammedAlshami/blitzpdf#benchmarks">README</a>.</p></noscript>
+    <noscript><p>The chart needs JavaScript. The results are also in the <a href="https://github.com/astranthic/romapdf#benchmarks">README</a>.</p></noscript>
   </section>
 
   <section>
@@ -87,30 +87,30 @@ dd { max-width: 560px; }
     <p>Papers: 10,000 academic PDFs picked at random, 31 GB. They were in memory, so disk speed is not included.</p>
     <p>Task: read every page and write one text file per paper. Papers went in groups of 200. Each group was read once by each reader, taking turns, and the times were added up.</p>
     <p>Programs: pypdfium2 5.16.0 (PDFium), PyMuPDF 2.3, Poppler 26.12.0 and pdfboss 2.18.2, each with its fastest setup of 8 or 16 workers. PDFium, MuPDF and pdfboss were called from Python.</p>
-    <p>One paper: Poppler was stopped on it after 60 seconds, which is in its time. pdfboss was also slow on that group. Without that group, blitzpdf was still at least 11 times as fast as every other reader.</p>
-    <p>On one core, with nine public PDFs, blitzpdf was 10 to 24 times as fast as the next fastest reader.</p>
+    <p>One paper: Poppler was stopped on it after 60 seconds, which is in its time. pdfboss was also slow on that group. Without that group, romapdf was still at least 11 times as fast as every other reader.</p>
+    <p>On one core, with nine public PDFs, romapdf was 10 to 24 times as fast as the next fastest reader.</p>
   </section>
 
   <section>
     <h2>Install</h2>
     <p>Python 3.9 or newer, on Linux, macOS or Windows:</p>
-<pre tabindex="0"><code>pip install blitzpdf --find-links https://github.com/MohammedAlshami/blitzpdf/releases/expanded_assets/v0.2.0</code></pre>
-<pre tabindex="0"><code>import blitzpdf
-print(blitzpdf.extract("paper.pdf").text)</code></pre>
+<pre tabindex="0"><code>pip install romapdf --find-links https://github.com/astranthic/romapdf/releases/expanded_assets/v0.3.0</code></pre>
+<pre tabindex="0"><code>import romapdf
+print(romapdf.extract("paper.pdf").text)</code></pre>
     <p>Node.js, Next.js and the browser:</p>
-<pre tabindex="0"><code>npm install https://github.com/MohammedAlshami/blitzpdf/releases/download/v0.2.0/blitzpdf-0.2.0.tgz</code></pre>
-<pre tabindex="0"><code>import { extract } from "blitzpdf";
+<pre tabindex="0"><code>npm install https://github.com/astranthic/romapdf/releases/download/v0.3.0/romapdf-0.3.0.tgz</code></pre>
+<pre tabindex="0"><code>import { extract } from "romapdf";
 const { text, pages } = await extract(file);</code></pre>
     <p>The program itself: you need <a href="https://rustup.rs">Rust</a> and an x86-64 CPU with AVX2, which most have had since 2013. It is developed and tested on Linux.</p>
-<pre tabindex="0"><code>git clone https://github.com/MohammedAlshami/blitzpdf
-cd blitzpdf
+<pre tabindex="0"><code>git clone https://github.com/astranthic/romapdf
+cd romapdf
 cargo build --release</code></pre>
     <p>Then extract the text of a file:</p>
-<pre tabindex="0"><code>target/release/blitzpdf file.pdf > file.txt</code></pre>
+<pre tabindex="0"><code>target/release/romapdf file.pdf > file.txt</code></pre>
     <p>To use it as a library, add this to <code>Cargo.toml</code>:</p>
 <pre tabindex="0"><code>[dependencies]
-blitzpdf = { git = "https://github.com/MohammedAlshami/blitzpdf" }</code></pre>
-    <p>The <a href="https://github.com/MohammedAlshami/blitzpdf#quick-start">README</a> has the other options, and the setting that turns on the fast code in your own project.</p>
+romapdf = { git = "https://github.com/astranthic/romapdf" }</code></pre>
+    <p>The <a href="https://github.com/astranthic/romapdf#quick-start">README</a> has the other options, and the setting that turns on the fast code in your own project.</p>
   </section>
 
   <section>
@@ -127,7 +127,7 @@ blitzpdf = { git = "https://github.com/MohammedAlshami/blitzpdf" }</code></pre>
   </section>
 
   <section>
-    <p><a href="https://github.com/MohammedAlshami/blitzpdf">github.com/MohammedAlshami/blitzpdf</a></p>
+    <p><a href="https://github.com/astranthic/romapdf">github.com/astranthic/romapdf</a></p>
     <p>MIT license.</p>
   </section>
 </main>
@@ -135,7 +135,7 @@ blitzpdf = { git = "https://github.com/MohammedAlshami/blitzpdf" }</code></pre>
 <script>
 // Seconds for 10,000 papers, all cores.
 const BENCH = [
-  { name: "blitzpdf", s: 7.5, text: "7.5 s", ours: true },
+  { name: "romapdf", s: 7.5, text: "7.5 s", ours: true },
   { name: "pdfboss", s: 105.3, text: "1 min 45 s" },
   { name: "PDFium", s: 124.6, text: "2 min 5 s" },
   { name: "MuPDF", s: 130.9, text: "2 min 11 s" },

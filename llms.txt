@@ -1,0 +1,11 @@
+# romapdf
+
+> Very fast PDF text extraction (PDF to text) for Python, Node.js, Next.js, the browser and Rust. No dependencies. MIT license.
+
+Python: `import romapdf; romapdf.extract("paper.pdf").text` (a path, bytes or a file). Many files on all cores: `romapdf.extract_many(paths)`. Tables with captions: `romapdf.tables(path)`.
+Node.js, Next.js, browser: `import { extract } from "romapdf"; const { text, pages } = await extract(bytesOrFile)`.
+Not supported: scanned pages (no OCR), files that need a password, Markdown.
+
+- [Source and README](https://github.com/astranthic/romapdf)
+- [Python package](https://github.com/astranthic/romapdf/blob/main/bindings/python/README.md)
+- [npm package](https://github.com/astranthic/romapdf/blob/main/bindings/npm/README.md)
