@@ -113,6 +113,11 @@ pub struct Picture {
     pub object: u32,
     pub width: u32,
     pub height: u32,
+    /// From the unit square of the picture (its first row is at y = 1) to the
+    /// page as the reader sees it.
+    pub matrix: [f32; 6],
+    /// The fill colour, which paints a stencil mask; 0xRRGGBB.
+    pub color: u32,
 }
 
 #[derive(Clone, Debug)]
@@ -193,7 +198,7 @@ pub fn layout_of(doc: &Doc, threads: usize) -> Result<Layout, &'static str> {
 
 /// All fonts of the document, numbered in the order they are met.
 #[derive(Default)]
-struct Fonts(std::sync::Mutex<FontList>);
+pub(crate) struct Fonts(std::sync::Mutex<FontList>);
 #[derive(Default)]
 struct FontList {
     by_object: HashMap<u32, u16>,
@@ -432,7 +437,7 @@ pub(crate) fn letters<'d>(doc: &'d Doc<'d>, p: &DocPage<'d>) -> Vec<Char> {
     r.out.chars
 }
 
-fn page<'d>(doc: &'d Doc<'d>, p: &DocPage<'d>, all: &Fonts, nav: &crate::nav::Nav<'d>) -> Page {
+pub(crate) fn page<'d>(doc: &'d Doc<'d>, p: &DocPage<'d>, all: &Fonts, nav: &crate::nav::Nav<'d>) -> Page {
     let (mut r, ctm) = read(doc, p, all, &nav.hidden, false);
     let (width, height) = (r.out.width, r.out.height);
     // Characters are paid for in lots: a page with few takes no more than they need.
@@ -1069,7 +1074,7 @@ impl<'d> Reader<'d, '_> {
     fn picture(&mut self, object: u32, width: u32, height: u32) {
         let b = cut(&carry(&self.st.ctm, &[0.0, 0.0, 1.0, 1.0]), &self.st.clip);
         if b[0] < b[2] && b[1] < b[3] && !self.concealed() && self.out.pictures.len() < SHAPES {
-            self.out.pictures.push(Picture { bbox: b, object, width, height });
+            self.out.pictures.push(Picture { bbox: b, object, width, height, matrix: self.st.ctm, color: self.st.fill });
         }
     }
 

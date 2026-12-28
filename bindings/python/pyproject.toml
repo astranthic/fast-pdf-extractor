@@ -19,7 +19,7 @@ classifiers = [
 ]
 
 [project.optional-dependencies]
-ocr = ["numpy", "onnxruntime>=1.17", "pillow>=10"]
+ocr = ["fast-pdf-extractor-ocr", "numpy", "onnxruntime>=1.17", "pillow>=10"]
 structured = ["romaparse"]
 questions = ["romaskim"]
 all = ["fast-pdf-extractor[ocr,structured,questions]"]
