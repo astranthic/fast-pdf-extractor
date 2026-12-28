@@ -205,7 +205,8 @@ fn stats(sheets: &[Sheet]) -> Stats {
         lines += 1;
         headed += (1..=page::TITLE).contains(&l.role) as usize;
         if l.style & MONO == 0 {
-            *sizes.entry((l.size * 4.0).round() as u32).or_default() += l.text.len();
+            // Underlines of forms and leader dots say nothing about the size.
+            *sizes.entry((l.size * 4.0).round() as u32).or_default() += l.text.chars().filter(|c| c.is_alphanumeric()).count();
         }
     }
     let body = sizes.iter().max_by_key(|x| (*x.1, *x.0)).map_or(10.0, |x| *x.0 as f32 / 4.0).max(1.0);
@@ -238,6 +239,12 @@ fn pattern(t: &str) -> String {
             digits = false;
         }
     }
+    // The same head with and without the page number set beside it.
+    for end in ["page0of0", "page0", "|0"] {
+        if o.len() > end.len() && o.ends_with(end) {
+            o.truncate(o.len() - end.len());
+        }
+    }
     o
 }
 
@@ -268,8 +275,8 @@ fn margins(sheets: &[Sheet], stats: &Stats) -> Vec<Vec<u8>> {
         for (side, list) in [(1u8, by_y.iter().copied().take(4).collect::<Vec<_>>()), (2, by_y.iter().rev().copied().take(4).collect())] {
             for k in list {
                 let l = &s.lines[k];
-                let zone = if side == 1 { l.y < 0.13 * s.height } else { l.y > 0.88 * s.height };
-                if zone && l.size < 1.3 * stats.body {
+                let zone = if side == 1 { l.y < 0.16 * s.height && l.size < 1.3 * stats.body } else { l.y > 0.87 * s.height };
+                if zone {
                     found.push((p, k, side, pattern(&l.text), (l.y / 8.0).round() as i32));
                 }
             }
@@ -287,11 +294,11 @@ fn margins(sheets: &[Sheet], stats: &Stats) -> Vec<Vec<u8>> {
         let l = &sheets[*p].lines[*k];
         let list = &same[&(*side, key.as_str())];
         // At the same height on other pages.
-        let pages: HashSet<usize> = list.iter().take(200).filter(|x| (x.1 - y).abs() <= 1).map(|x| x.0).collect();
+        let pages: HashSet<usize> = list.iter().take(200).filter(|x| x.1.abs_diff(*y) <= 1).map(|x| x.0).collect();
         let repeated = pages.len() >= need && !key.is_empty();
         let number = page_number(&l.text) && if *side == 1 { l.y < 0.1 * sheets[*p].height } else { l.y > 0.9 * sheets[*p].height };
         // A running title that changes: the page number beside it, at a height used all through.
-        let running = sheets.len() > 6
+        let running = sheets.len() > 4
             && places[&(*side, *y)] * 2 > sheets.len()
             && (l.text.split_whitespace().next().is_some_and(page_number) || l.text.split_whitespace().next_back().is_some_and(page_number))
             && l.text.len() < 120;
@@ -314,6 +321,8 @@ struct Draft {
     style: u8,
     /// Of the first and the last line.
     first_x0: f32,
+    /// Where the words of a list item start, behind its marker.
+    text_x0: f32,
     min_x0: f32,
     last: Line,
     last_page: usize,
@@ -378,6 +387,7 @@ impl Draft {
             size: line.size,
             style: line.style,
             first_x0: line.x0,
+            text_x0: f32::MAX,
             min_x0: line.x0,
             last: Line::default(),
             last_page: page,
@@ -415,7 +425,12 @@ impl Draft {
             if text.ends_with('\u{ad}') {
                 text.pop();
             } else if (text.ends_with('-') || text.ends_with('\u{2010}')) && before.is_some_and(char::is_alphanumeric) {
-                let a = text[..text.len() - if text.ends_with('-') { 1 } else { 3 }].rsplit(|c: char| !(c.is_alphabetic() || c == '-')).next().unwrap_or("");
+                // The last word, or as much of an endless one as matters.
+                let mut end = text.len() - if text.ends_with('-') { 1 } else { 3 };
+                let from = text[..end].char_indices().rev().take(60).find(|x| !(x.1.is_alphabetic() || x.1 == '-')).map(|x| x.0 + x.1.len_utf8());
+                let from = from.unwrap_or_else(|| text[..end].char_indices().rev().nth(59).map_or(0, |x| x.0));
+                end = end.max(from);
+                let a = &text[from..end];
                 let b = new.split(|c: char| !c.is_alphabetic()).next().unwrap_or("");
                 // "English-" "to-German"
                 let compound = new[b.len()..].starts_with('-') && new[b.len() + 1..].starts_with(char::is_alphabetic);
@@ -534,7 +549,8 @@ fn spaced(line: &Line) -> String {
     let mut o = String::new();
     let mut col = 0;
     for w in &line.words {
-        let want = ((w.x0 - line.x0) / step).round().clamp(0.0, 400.0) as usize;
+        // A word far out must not fill the memory with blanks.
+        let want = ((w.x0 - line.x0) / step).round().clamp(0.0, 200.0) as usize;
         let pad = want.saturating_sub(col).max((col > 0 && w.spaced) as usize);
         o.extend(std::iter::repeat_n(' ', pad));
         o.push_str(&w.text);
@@ -563,10 +579,14 @@ fn code_text(lines: &[(f32, f32, String)], size: f32) -> String {
 }
 
 /// How a line looks as a heading: not at all, by its looks, or surely.
-fn heading(l: &Line, column: (f32, f32), above: f32, stats: &Stats) -> u8 {
+fn heading(l: &Line, column: (f32, f32), above: f32, next: Option<&Line>, stats: &Stats) -> u8 {
     let t = l.text.trim();
     let letters = t.chars().filter(|c| c.is_alphabetic()).count();
-    if letters < 2 || t.len() > 220 || t.ends_with([',', ';']) || l.style & MONO != 0 || leaders(t) || l.words.len() > 30 {
+    if letters < 2 || t.len() > 220 || t.ends_with([',', ';']) && l.style & BOLD == 0 || l.style & MONO != 0 || leaders(t) || l.words.len() > 30 {
+        return 0;
+    }
+    // Letters set apart one by one are a drawing, not words.
+    if l.words.len() > 3 && l.words.iter().filter(|w| w.text.chars().count() < 2).count() * 2 > l.words.len() {
         return 0;
     }
     if stats.tags && (1..=page::TITLE).contains(&l.role) {
@@ -586,21 +606,75 @@ fn heading(l: &Line, column: (f32, f32), above: f32, stats: &Stats) -> u8 {
     let first = words.next().unwrap_or("");
     let numbered = text::numbering(first).is_some() && words.next().is_some_and(|w| w.starts_with(|c: char| c.is_alphabetic() && !c.is_lowercase()));
     let sentence = t.ends_with(['.', ':']) && !numbered;
-    if text::named_heading(t).is_some() && short && (bold || upper || centered || apart) {
+    let cjk = t.starts_with(['第', '（']) || t.chars().nth(1) == Some('、') || t.chars().nth(2) == Some('、');
+    if text::named_heading(t).is_some() && short && (bold || upper || centered || apart || cjk) {
         return 2;
     }
-    if ratio < 0.93 || text::caption(t) {
+    // Notes and annexes have headings smaller than the text of the document.
+    let under = next.map_or(stats.body, |n| n.size.min(stats.body));
+    let small = l.size < 0.93 * stats.body;
+    // Some journals set them small, in bold capitals.
+    let capitals = bold && upper && centered && ratio >= 0.88;
+    // A heading in bold over two or three lines.
+    let long = bold && apart && !sentence && ratio >= 0.85 && l.words.len() > 3 && next.is_some_and(|n| n.style & BOLD != 0 && n.y > l.y && n.y - l.y < 1.6 * l.size && (n.size - l.size).abs() < 0.3);
+    if long && !text::caption(t) {
+        return 1;
+    }
+    // In the same size, but another face, with room above: "Statistical analysis".
+    let faced = apart && !sentence && ratio >= 0.93 && l.words.len() <= 9 && l.x1 - l.x0 < 0.7 * width && t.starts_with(char::is_uppercase) && !t.ends_with([',', '?', '!'])
+        && l.x0 < column.0 + 1.5 * l.size && next.is_some_and(|n| n.face != l.face && n.y > l.y && n.y - l.y < 2.0 * stats.leading && n.x1 - n.x0 > 0.85 * width && n.text.starts_with(|c: char| !c.is_lowercase()));
+    // Or in bold, small but with room above and plain text below.
+    let labelled = bold && ratio >= 0.78 && !sentence && next.is_some_and(|n| n.style & BOLD == 0) || bold && upper && ratio >= 0.78;
+    let fits = short || labelled && l.x1 - l.x0 < 0.97 * width;
+    if text::caption(t) || small && !(apart && fits && (capitals || labelled || l.size >= 0.95 * under && (centered && (upper || bold) || bold && t.starts_with('§')))) {
         return 0;
     }
-    let looks = bold && (short || numbered && l.x1 - l.x0 < 0.95 * width) && (apart || numbered || upper || ratio > 1.05) && !sentence
+    let italic = l.style & ITALIC != 0;
+    // A few words in italics on their own, with upright text below.
+    let subhead = italic && apart && l.words.len() <= 14 && l.x1 - l.x0 < 0.95 * width && t.starts_with(char::is_uppercase) && !t.ends_with(['.', ':', ',', ';', '?']) && next.is_some_and(|n| n.style & ITALIC == 0 && n.y - l.y < 3.0 * stats.leading && (n.x1 - n.x0 > 0.8 * width || l.x1 - l.x0 < 0.6 * width));
+    // A section number with a heading in italics, small letters and all.
+    let first_part = text::numbering(first).is_some_and(|n| n >= 2);
+    let looks = first_part && italic && apart && !sentence && l.words.len() <= 14
+        || small && labelled && fits && apart
+        || faced
+        || bold && (short || (numbered || ratio > 1.08 || t.starts_with('§')) && apart && l.x1 - l.x0 < 0.97 * width) && (apart || numbered || upper || ratio > 1.05) && !sentence
         || upper && short && apart && (centered || numbered) && !sentence
-        || numbered && apart && short && !sentence && (ratio > 1.05 || l.style & ITALIC != 0);
+        || numbered && apart && short && !sentence && (ratio > 1.05 || italic)
+        || subhead;
     looks as u8
+}
+
+/// Which lines are of a long run of one kind of type: text, whatever its size.
+/// A heading takes three or four lines at most.
+fn running(s: &Sheet) -> Vec<bool> {
+    let mut out = vec![false; s.lines.len()];
+    let mut from = 0;
+    for k in 1..=s.lines.len() {
+        let goes_on = s.lines.get(k).is_some_and(|b| {
+            let a = &s.lines[k - 1];
+            let caps = |l: &Line| !l.text.chars().any(char::is_lowercase) && l.text.chars().any(char::is_uppercase);
+            a.table == 0 && b.table == 0 && a.region == b.region && (a.size - b.size).abs() < 0.04 * a.size + 0.3 && a.style & (BOLD | ITALIC) == b.style & (BOLD | ITALIC) && caps(a) == caps(b) && b.y - a.y < 1.7 * a.size && b.y > a.y
+        });
+        if !goes_on {
+            let mut run = &s.lines[from..k];
+            // The first of them may be a heading in another face.
+            if run.len() > 1 && run[0].face != run[1].face && run[0].x1 - run[0].x0 < 0.7 * (run[1].x1 - run[1].x0) {
+                run = &run[1..];
+                from += 1;
+            }
+            let wide = run.iter().fold(0f32, |m, l| m.max(l.x1 - l.x0));
+            if run.len() >= 4 && run.iter().filter(|l| l.x1 - l.x0 > 0.8 * wide).count() >= 3 {
+                out[from..k].fill(true);
+            }
+            from = k;
+        }
+    }
+    out
 }
 
 /// The dots of a table of contents.
 fn leaders(t: &str) -> bool {
-    t.contains("....") || t.contains(". . . .") || t.contains("····") || t.contains("……")
+    t.contains("....") || t.contains(". . . .") || t.contains("····") || t.contains("……") || t.contains("___")
 }
 
 /// A line as bookmarks name it: letters and figures only.
@@ -643,6 +717,7 @@ fn assemble(l: &Layout, sheets: Vec<Sheet>, stats: &Stats) -> Vec<Draft> {
     let mut out: Vec<Draft> = Vec::new();
     for (number, (s, margin)) in sheets.into_iter().zip(margin).enumerate() {
         let marks = bookmarks.get(&number);
+        let running = running(&s);
         // The title of a slide: the largest line in its upper part.
         let top = if slides {
             (0..s.lines.len())
@@ -668,6 +743,10 @@ fn assemble(l: &Layout, sheets: Vec<Sheet>, stats: &Stats) -> Vec<Draft> {
                 open = false;
                 continue;
             }
+            // A rule drawn with dots or dashes says nothing.
+            if line.text.len() >= 4 && line.text.chars().all(|c| matches!(c, '.' | '·' | '…' | '_' | '-' | '—' | '–' | '=' | '*' | ' ')) {
+                continue;
+            }
             if margin[k] > 0 {
                 let kind = if margin[k] == 1 { Kind::Header } else { Kind::Footer };
                 let mut d = Draft::new(kind, number, line, region);
@@ -677,12 +756,17 @@ fn assemble(l: &Layout, sheets: Vec<Sheet>, stats: &Stats) -> Vec<Draft> {
                 continue;
             }
             let before = k.checked_sub(1).map(|j| &s.lines[j]).filter(|p| p.region == line.region && p.table == 0);
-            let above = before.map_or(10.0 * line.size, |p| line.y - p.y);
+            let mut above = before.map_or(10.0 * line.size, |p| line.y - p.y);
+            if before.is_some_and(|p| p.size > 1.04 * line.size && p.style & BOLD != 0) && out.last().is_some_and(|d| d.b.kind == Kind::Heading) {
+                above = above.max(2.0 * stats.leading);
+            }
             // Small print under a rule, or after a gap with a number, at the foot.
             if footnotes != Some(line.region) && line.y > 0.6 * s.height && line.size < 0.93 * stats.body {
                 let ruled = s.feet.iter().any(|f| line.x0 >= f[0] - 30.0 && line.x0 <= f[1] && line.y > f[2] && line.y - f[2] < 2.5 * line.size);
+                // Nothing but small print follows notes.
+                let last = || s.lines[k..].iter().take(60).filter(|o| o.region == line.region && o.table == 0).all(|o| o.size < 0.97 * stats.body);
                 let noted = line.role == page::NOTE
-                    || above > 1.4 * stats.leading && line.words.first().is_some_and(|w| w.text.starts_with(|c: char| c.is_ascii_digit() || matches!(c, '*' | '†' | '‡' | '∗' | '¹' | '²' | '³')) && w.text.len() <= 6);
+                    || above > 1.4 * stats.leading && line.words.first().is_some_and(|w| w.text.starts_with(|c: char| c.is_ascii_digit() || matches!(c, '*' | '†' | '‡' | '∗' | '¹' | '²' | '³')) && w.text.len() <= 3) && last();
                 if ruled || noted {
                     footnotes = Some(line.region);
                 }
@@ -701,12 +785,19 @@ fn assemble(l: &Layout, sheets: Vec<Sheet>, stats: &Stats) -> Vec<Draft> {
                 continue;
             }
             let outlined = bookmarked(marks, &line.text);
-            let mut level = heading(line, region, above, stats);
+            let next = s.lines[k + 1..].iter().take(4).find(|n| n.size > 0.8 * line.size || n.text.len() > 12).filter(|n| n.region == line.region && n.table == 0);
+            let mut level = heading(line, region, above, next, stats);
+            if running[k] && !(stats.tags && (1..=page::TITLE).contains(&line.role)) {
+                level = 0;
+            }
             if outlined > 0 && line.size > 0.93 * stats.body && !leaders(&line.text) {
                 level = 2;
             }
             if top == Some(k) {
                 level = 2;
+            } else if slides && outlined == 0 {
+                // What else is large on a slide belongs to its drawing.
+                level = 0;
             }
             // Untagged as a heading in a file whose tags know headings.
             if level == 1 && stats.tags && line.role == 0 && line.size < 1.05 * stats.body && line.style & BOLD == 0 {
@@ -752,12 +843,28 @@ fn assemble(l: &Layout, sheets: Vec<Sheet>, stats: &Stats) -> Vec<Draft> {
                 }
                 continue;
             }
-            if marker.is_some() || glued {
+            // Right-to-left text is put in order letter by letter: its bullet
+            // is at one end of it.
+            let turned = line.rtl && (line.text.starts_with("• ") || line.text.ends_with(" •"));
+            // "(a) and\n(b) in 7.53": a full line of running text goes on, whatever
+            // the next one starts with.
+            let wrapped = marker.as_ref().is_some_and(|m| !m.1)
+                && out.last().is_some_and(|d| {
+                    open && d.b.kind == Kind::Paragraph && d.full && d.last.region == line.region && (d.last.x0 - line.x0).abs() < 0.5 * line.size && line.y - d.last.y < 1.3 * stats.leading && !d.b.text.ends_with(['.', ':', ';', '!', '?'])
+                });
+            if !wrapped && (marker.is_some() || glued || turned) {
                 let mut d = Draft::new(Kind::ListItem, number, line, region);
                 match marker {
                     Some((m, bullet)) => {
                         d.b.marker = if bullet { "•".into() } else { m };
                         d.add(line, &s.links, number, region, &vocabulary, 1);
+                        d.text_x0 = line.words.get(1).map_or(f32::MAX, |w| w.x0);
+                    }
+                    None if turned => {
+                        d.b.marker = "•".into();
+                        d.add(line, &s.links, number, region, &vocabulary, 0);
+                        d.b.text = d.b.text.trim_matches([' ', '•']).to_string();
+                        d.words.iter_mut().for_each(|w| w.0 = 0);
                     }
                     None => {
                         d.b.marker = "•".into();
@@ -797,6 +904,7 @@ fn assemble(l: &Layout, sheets: Vec<Sheet>, stats: &Stats) -> Vec<Draft> {
         }
     }
     drop_caps(&mut out, stats);
+    forms(&mut out);
     stitch(out, stats, &vocabulary)
 }
 
@@ -817,9 +925,16 @@ fn goes_on(d: &Draft, line: &Line, column: (f32, f32), stats: &Stats, same_row: 
     }
     let first = line.text.chars().next().unwrap_or(' ');
     let lower = first.is_lowercase();
+    let width = line.words.first().map_or(0.0, |w| w.x1 - w.x0);
+    let room = if p.rtl { p.x0 - column.0 } else { column.1 - p.x1 };
     if d.b.kind == Kind::ListItem {
-        // Lines of an item stand further in than its marker.
-        if line.x0 < d.first_x0 + 0.5 * size && !lower {
+        // Set under the words of the item, it belongs to it.
+        if (line.x0 - d.text_x0).abs() < 0.3 * size && d.text_x0 > d.first_x0 + 0.8 * size && !line.words.first().is_some_and(|w| line.words.len() > 1 && text::marker(&w.text).is_some()) {
+            return true;
+        }
+        // Lines of an item stand further in than its marker, or go on where
+        // the one above had no room left.
+        if line.x0 < d.first_x0 + 0.5 * size && !lower && room > width + 0.6 * size {
             return false;
         }
     } else {
@@ -827,14 +942,14 @@ fn goes_on(d: &Draft, line: &Line, column: (f32, f32), stats: &Stats, same_row: 
         if line.x0 > p.x0 + 0.9 * size && (d.lines > 1 || d.b.text.ends_with(['.', '!', '?', ':'])) && !lower {
             return false;
         }
-        if d.lines > 1 && line.x0 < p.x0 - 0.9 * size && !(d.lines == 2 && d.indented) {
+        // Back from beside a drop cap to where the first line started.
+        let back = lower && p.x0 > d.first_x0 + 0.9 * size && (line.x0 - d.first_x0).abs() < 0.5 * size;
+        if d.lines > 1 && line.x0 < p.x0 - 0.9 * size && !(d.lines == 2 && d.indented) && !back {
             return false;
         }
     }
     let ended = d.b.text.ends_with(['.', '!', '?', ':', '。', '！', '？', '؟', '”', '"']);
     // The next word would have fitted on the line above: it was ended on purpose.
-    let width = line.words.first().map_or(0.0, |w| w.x1 - w.x0);
-    let room = if p.rtl { p.x0 - column.0 } else { column.1 - p.x1 };
     if !lower && room > width + 0.6 * size && (ended || room > width + 0.25 * (column.1 - column.0)) {
         return false;
     }
@@ -867,6 +982,22 @@ fn drop_caps(out: &mut Vec<Draft>, stats: &Stats) {
         }
     }
     out.retain(|d| !d.b.text.is_empty() || d.b.kind == Kind::Table);
+}
+
+/// A page with a great many headings that only look like ones is a form or a
+/// table of labels: they are text.
+fn forms(all: &mut [Draft]) {
+    let mut at = 0;
+    while at < all.len() {
+        let page = all[at].b.page;
+        let n = all[at..].iter().take_while(|d| d.b.page == page).count().max(1);
+        let on = &mut all[at..at + n];
+        at += n;
+        let weak = on.iter().filter(|d| d.weak && d.b.kind == Kind::Heading).count();
+        if weak >= 8 && weak * 10 > on.len() * 3 {
+            on.iter_mut().filter(|d| d.weak && d.b.kind == Kind::Heading && text::numbering(d.b.text.split_whitespace().next().unwrap_or("")).is_none()).for_each(|d| d.b.kind = Kind::Paragraph);
+        }
+    }
 }
 
 /// Joins paragraphs that a column or page break, a figure or a table cut.
@@ -920,6 +1051,25 @@ fn stitch(all: Vec<Draft>, stats: &Stats, vocabulary: &Vocabulary) -> Vec<Draft>
     out
 }
 
+/// What stands between the title and the abstract or the first section, on the
+/// same page: authors and where they work, however they are set.
+fn bylines(all: &mut [Draft], title: usize) {
+    let page = all[title].b.page;
+    let end = all[title + 1..].iter().take(60).position(|d| {
+        let t = d.b.text.trim();
+        let first = t.split_whitespace().next().unwrap_or("");
+        let low = plain(first);
+        let opens = matches!(low.as_str(), "abstract" | "summary" | "introduction" | "keywords" | "contents" | "background") || low.starts_with("abstract");
+        d.b.page != page || opens || text::numbering(first).is_some() || d.b.kind == Kind::Paragraph && t.len() > 250
+    });
+    // Only if it is found: else this is not the head of an article.
+    let Some(end) = end else { return };
+    if all[title + 1 + end].b.page != page {
+        return;
+    }
+    all[title + 1..title + 1 + end].iter_mut().filter(|d| d.b.kind == Kind::Heading && d.outline == 0).for_each(|d| d.b.kind = Kind::Paragraph);
+}
+
 /// Which heading is the title, and how deep the others are.
 fn levels(all: &mut [Draft], stats: &Stats, heights: &[f32]) {
     // The title: the largest text in the upper part of the first page.
@@ -928,7 +1078,7 @@ fn levels(all: &mut [Draft], stats: &Stats, heights: &[f32]) {
         .iter()
         .enumerate()
         .filter(|(_, d)| {
-            d.b.page == first && first < 3 && matches!(d.b.kind, Kind::Heading | Kind::Paragraph) && d.lines <= 5 && d.size >= 1.2 * stats.body && d.b.bbox[1] < 0.6 * heights.get(first).copied().unwrap_or(800.0) && d.b.text.chars().filter(|c| c.is_alphabetic()).count() >= 4
+            d.b.page == first && first < 3 && matches!(d.b.kind, Kind::Heading | Kind::Paragraph) && d.lines <= 5 && d.size >= if d.style & BOLD != 0 { 1.15 } else { 1.2 } * stats.body && d.b.bbox[1] < 0.6 * heights.get(first).copied().unwrap_or(800.0) && d.b.text.chars().filter(|c| c.is_alphabetic()).count() >= 4
         })
         .max_by(|a, b| a.1.size.total_cmp(&b.1.size).then(b.0.cmp(&a.0)))
         .map(|x| x.0);
@@ -939,12 +1089,15 @@ fn levels(all: &mut [Draft], stats: &Stats, heights: &[f32]) {
         for d in all.iter_mut().filter(|d| d.b.kind == Kind::Heading && d.b.page == first && d.size > size) {
             d.weak = false;
         }
+        bylines(all, k);
     }
     // Style of a heading: size in half points, bold, capitals.
     let style = |d: &Draft| ((d.size * 2.0).round() as i32, d.style & BOLD, !d.b.text.chars().any(char::is_lowercase));
+    let mut marked = all.iter().filter(|d| d.b.kind == Kind::Heading && d.outline > 0).map(|d| d.outline);
+    let nested = marked.next().is_some_and(|a| marked.any(|b| a != b));
     let depth = |d: &Draft| {
         let first = d.b.text.split_whitespace().next().unwrap_or("");
-        if d.outline > 0 {
+        if d.outline > 0 && nested {
             Some(d.outline)
         } else {
             text::named_heading(&d.b.text).or_else(|| text::numbering(first))
@@ -957,10 +1110,19 @@ fn levels(all: &mut [Draft], stats: &Stats, heights: &[f32]) {
     }
     let mut keys: Vec<(i32, u8, bool)> = styles.keys().copied().collect();
     keys.sort_by(|a, b| b.0.cmp(&a.0).then(b.1.cmp(&a.1)).then(b.2.cmp(&a.2)));
+    let mut count: HashMap<(i32, u8, bool), usize> = HashMap::new();
+    all.iter().filter(|d| d.b.kind == Kind::Heading).for_each(|d| *count.entry(style(d)).or_default() += 1);
+    // Sizes of a cover or a chart are met once or twice: they take the level
+    // where they stand and leave the ones below as they are.
+    let often = (count.values().sum::<usize>() / 40).clamp(1, 3);
     let mut level_of: HashMap<(i32, u8, bool), u8> = HashMap::new();
     let (mut level, mut size) = (0u8, i32::MAX);
     for k in keys {
         let known = &mut styles.get_mut(&k).map(std::mem::take).unwrap_or_default();
+        if known.is_empty() && count.get(&k).is_some_and(|&n| n < often) {
+            level_of.insert(k, level.max(1).min(6));
+            continue;
+        }
         known.sort_unstable();
         level = match known.get(known.len() / 2) {
             Some(&l) => l.max(level),
@@ -1073,4 +1235,96 @@ pub fn json(l: &Layout, blocks: &[Block]) -> String {
     }
     o.push_str("]}");
     o
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A one-page file with this content, without an index: `Doc` finds the objects.
+    fn file(content: &str) -> Vec<u8> {
+        format!(
+            "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Count 1/Kids[3 0 R]>>endobj\n\
+             3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 600 800]/Contents 4 0 R/Resources<</Font<</F 5 0 R>>>>>>endobj\n\
+             5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>endobj\n\
+             4 0 obj<</Length {}>>stream\n{content}\nendstream endobj\ntrailer<</Root 1 0 R>>\n",
+            content.len()
+        )
+        .into_bytes()
+    }
+
+    /// Text at x and y from the top.
+    fn text(x: f32, y: f32, t: &str) -> String {
+        format!("BT /F 10 Tf {x} {} Td ({t}) Tj ET\n", 800.0 - y)
+    }
+
+    fn read(content: &str) -> Vec<Block> {
+        blocks(&crate::layout::layout(&file(content), 1).ok().unwrap())
+    }
+
+    fn tables(rows: &[&[&str]], x: &[f32]) -> String {
+        rows.iter().enumerate().flat_map(|(k, r)| r.iter().zip(x).map(move |(c, &x)| text(x, 200.0 + 16.0 * k as f32, c))).collect()
+    }
+
+    #[test]
+    fn figures_without_lines_are_a_table() {
+        let rows: &[&[&str]] = &[&["Item", "Qty", "Price"], &["Green apples", "3", "1.50"], &["Ripe pears", "12", "6.00"], &["Red plums", "7", "2.10"]];
+        let b = read(&tables(rows, &[72.0, 250.0, 350.0]));
+        assert_eq!(b.len(), 1, "{b:?}");
+        assert_eq!(b[0].kind, Kind::Table);
+        assert_eq!(b[0].header, 1);
+        assert_eq!(b[0].rows[2], ["Ripe pears", "12", "6.00"]);
+        assert_eq!(crate::table::all(&crate::layout::layout(&file(&tables(rows, &[72.0, 250.0, 350.0])), 1).ok().unwrap().pages)[0].len(), 1);
+    }
+
+    #[test]
+    fn a_grid_of_words_is_a_table() {
+        let rows: &[&[&str]] = &[&["Name", "Role"], &["Ada", "Engineer"], &["Grace", "Admiral"]];
+        let mut c = tables(rows, &[75.0, 205.0]);
+        for k in 0..4 {
+            c += &format!("70 {} 260 0.5 re f\n", 800.0 - (188.0 + 16.0 * k as f32));
+        }
+        for x in [70, 200, 330] {
+            c += &format!("{x} {} 0.5 48 re f\n", 800.0 - 236.0);
+        }
+        let b = read(&c);
+        assert_eq!(b.iter().map(|b| b.kind).collect::<Vec<_>>(), [Kind::Table], "{b:?}");
+        assert_eq!(b[0].rows, [["Name", "Role"], ["Ada", "Engineer"], ["Grace", "Admiral"]]);
+    }
+
+    #[test]
+    fn contents_and_prose_are_no_tables() {
+        let toc: &[&[&str]] = &[&["Introduction", "1"], &["The method", "4"], &["The results", "9"], &["Conclusions", "15"], &["References", "17"]];
+        let b = read(&tables(toc, &[72.0, 450.0]));
+        assert!(b.iter().all(|b| b.kind != Kind::Table), "{b:?}");
+        let prose: String = (0..12)
+            .flat_map(|k| [text(50.0, 100.0 + 12.0 * k as f32, "words of the left column go on and on"), text(320.0, 100.0 + 12.0 * k as f32, "words of the right column do the same")])
+            .collect();
+        let b = read(&prose);
+        assert!(b.iter().all(|b| b.kind == Kind::Paragraph), "{b:?}");
+        let all = b.iter().map(|b| b.text.as_str()).collect::<Vec<_>>().join(" ");
+        assert!(all.find("left").unwrap() < all.find("right").unwrap() && all.rfind("left").unwrap() < all.find("right").unwrap(), "{all}");
+    }
+
+    #[test]
+    fn hyphens() {
+        let mut v = Vocabulary::default();
+        for w in ["information", "well", "known", "state-of-the-art"] {
+            v.0.insert(w.into());
+        }
+        assert!(!v.keep("infor", "mation"));
+        assert!(v.keep("well", "known"));
+        assert!(v.keep("state-of-the", "art"));
+        assert!(!v.keep("para", "graph"));
+    }
+
+    #[test]
+    fn ocr_lines_make_blocks() {
+        let mut l = crate::layout::layout(&file(""), 1).ok().unwrap();
+        add_lines(&mut l, "0\t72\t80\t300\t100\tANNUAL REPORT\n0\t72\t120\t500\t132\tThe company did well in the year under review and it\n0\t72\t133\t300\t145\texpects more. Sales rose.\nnot a line\n7\t0\t0\t1\t1\tno such page\n");
+        let b = blocks(&l);
+        assert_eq!(b.len(), 2, "{b:?}");
+        assert_eq!(b[1].sentences.len(), 2);
+        assert!(json(&l, &b).contains("\"kind\":\"title\""));
+    }
 }

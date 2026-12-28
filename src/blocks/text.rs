@@ -48,8 +48,17 @@ pub fn numbering(word: &str) -> Option<u8> {
 /// "ARTICLE II", "Section 4.02", "Chapter 3": a heading that says what it is.
 /// Gives how high it ranks, 1 the highest.
 pub fn named_heading(text: &str) -> Option<u8> {
+    // "§ 305. Duration", "§305."
+    if let Some(rest) = text.strip_prefix('§') {
+        return rest.trim_start_matches(['§', ' ']).starts_with(|c: char| c.is_ascii_digit()).then_some(3);
+    }
+    if let Some(rank) = cjk_heading(text) {
+        return Some(rank);
+    }
     let mut w = text.split_whitespace();
     let (name, number) = (w.next()?, w.next()?);
+    // "CHAPTER 4—COPYRIGHT NOTICE"
+    let number = number.split(['—', '–', ':']).next().unwrap_or(number);
     let rank = match name {
         "PART" | "Part" | "CHAPTER" | "Chapter" | "BOOK" | "TITLE" => 1,
         "ARTICLE" | "Article" | "SCHEDULE" | "ANNEX" | "Annex" | "APPENDIX" | "Appendix" => 2,
@@ -66,6 +75,27 @@ pub fn named_heading(text: &str) -> Option<u8> {
     // "Section 3 of the Act says" is a sentence.
     let after = w.next().is_none_or(|a| !a.starts_with(|c: char| c.is_lowercase()));
     ((roman || digits || letter) && after).then_some(rank)
+}
+
+/// "第三章", "（二）", "四、": how Chinese and Japanese number their headings.
+fn cjk_heading(text: &str) -> Option<u8> {
+    let figure = |c: char| "〇一二三四五六七八九十百零".contains(c) || c.is_numeric();
+    let mut c = text.chars();
+    let first = c.next()?;
+    if text.ends_with(['。', '；', '，', '：']) || text.chars().count() > 40 {
+        return None;
+    }
+    let after = |c: std::str::Chars| c.skip_while(|&c| figure(c)).next();
+    match first {
+        '第' => match after(c) {
+            Some('章' | '編' | '编' | '部') => Some(1),
+            Some('节' | '節') => Some(2),
+            Some('条' | '條') => Some(3),
+            _ => None,
+        },
+        '（' | '(' => (c.clone().next().is_some_and(figure) && matches!(after(c), Some('）' | ')'))).then_some(3),
+        _ => (figure(first) && !first.is_ascii() && after(c) == Some('、')).then_some(2),
+    }
 }
 
 /// "Figure 3:", "Fig. 2.", "Table 4" and the like in several languages.
@@ -142,7 +172,7 @@ pub fn sentences(text: &str) -> Vec<(usize, usize)> {
                 end = k + d.len_utf8();
                 chars.next();
             } else if d == '[' {
-                let Some(n) = text[k..].find(']').filter(|&n| n < 16 && text[k + 1..k + n].chars().all(|c| c.is_ascii_digit() || matches!(c, ',' | '-' | '–' | ' '))) else { break };
+                let Some(n) = text.as_bytes()[k..].iter().take(16).position(|&b| b == b']').filter(|&n| text[k + 1..k + n].chars().all(|c| c.is_ascii_digit() || matches!(c, ',' | '-' | '–' | ' '))) else { break };
                 end = k + n + 1;
                 while chars.peek().is_some_and(|x| x.0 < end) {
                     chars.next();

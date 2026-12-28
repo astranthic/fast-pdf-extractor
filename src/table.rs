@@ -559,7 +559,14 @@ fn build(c: &Caption, b: [f32; 4], lines: &[f32], h: &[Rule], v: &[(f32, f32, f3
         r.parts.iter().map(|p| (col(p.x0 + 1.0), col(p.x1 - 1.0).max(col(p.x0 + 1.0)), p.clone())).collect()
     };
     let placed: Vec<Vec<(usize, usize, Part)>> = list.iter().map(place).collect();
-    let starts = row_starts(&list, &placed, head, &b, h);
+    let mut starts = row_starts(&list, &placed, head, &b, h);
+    // Without a caption there is no saying how cells wrap; in tables of
+    // figures every line is a row, but for what goes on in small letters.
+    if c.label.is_empty() && placed.iter().skip(head).filter(|r| r.iter().any(|p| p.0 > 0 && numeric(&p.2.text))).count() * 2 > placed.len() - head.min(placed.len()) {
+        for k in head + 1..placed.len() {
+            starts[k] = starts[k] || !placed[k].iter().all(|p| p.2.text.starts_with(|c: char| c.is_lowercase() || c == '('));
+        }
+    }
     let mut cells: Vec<Cell> = Vec::new();
     let mut row = 0;
     let mut header = 0;
@@ -772,7 +779,10 @@ fn plausible(t: &Table, ruled: bool) -> bool {
     }
     let leaders = t.cells.iter().filter(|c| c.text.contains("....") || c.text.contains(". . .")).count();
     let letters: usize = lengths.iter().sum();
-    if leaders * 4 > t.rows || letters < 2 * filled || median > 45 || long * 8 > t.cells.len() {
+    // A form to fill in: ruled, its columns named and most rows still empty.
+    let form = ruled && t.cols >= 3 && t.rows >= 3 && t.cells.iter().filter(|c| c.row == 0 && !c.text.is_empty()).map(|c| c.colspan).sum::<usize>() * 5 >= t.cols * 4;
+    // Charts have figures along their edges and little inside.
+    if leaders * 4 > t.rows || letters < 2 * filled || median > 45 || long * 8 > t.cells.len() || !form && filled * 10 < t.rows * t.cols * 4 {
         return false;
     }
     // The first column of a list holds its markers.
@@ -782,15 +792,27 @@ fn plausible(t: &Table, ruled: bool) -> bool {
     }
     // Section numbers and titles before page numbers: a table of contents.
     let last: Vec<u32> = t.cells.iter().filter(|c| c.col + 1 == t.cols).filter_map(|c| c.text.parse().ok()).collect();
-    if !ruled && t.cols <= 3 && last.len() >= 4 && last.len() * 10 >= t.rows * 8 && last.windows(2).all(|w| w[0] <= w[1]) && last[last.len() - 1] < 2000 {
+    if !ruled && t.cols <= 3 && last.len() >= 3 && last.len() * 10 >= t.rows * 8 && last.windows(2).all(|w| w[0] <= w[1]) && last[last.len() - 1] < 2000 {
         return false;
     }
     let figures = all >= 2 && numbers * 10 >= all * 6;
     if ruled {
-        filled * 2 >= t.rows * t.cols || figures && filled * 3 >= t.rows * t.cols
+        form || filled * 2 >= t.rows * t.cols || figures && filled * 3 >= t.rows * t.cols
     } else {
         figures && t.rows >= 3 || t.cols >= 3 && t.rows >= 4 && median <= 28 && long == 0 && filled * 10 >= t.rows * t.cols * 7
     }
+}
+
+/// Pictures in a good part of the box: a figure, not a table.
+pub(crate) fn pictured(p: &Page, b: &[f32; 4], cells: usize) -> bool {
+    // Charts made of thousands of little shapes: a table has a few for a cell.
+    let inside = |s: &&Shape| s.bbox[0] >= b[0] && s.bbox[2] <= b[2] && s.bbox[1] >= b[1] && s.bbox[3] <= b[3];
+    if p.shapes.len() > 100 + 6 * cells && p.shapes.iter().filter(inside).count() > 100 + 6 * cells {
+        return true;
+    }
+    let area: f32 = p.pictures.iter().take(2000).map(|x| (x.bbox[2].min(b[2]) - x.bbox[0].max(b[0])).max(0.0) * (x.bbox[3].min(b[3]) - x.bbox[1].max(b[1])).max(0.0)).sum();
+    // The one picture behind a scanned page says nothing.
+    area > 0.15 * (b[2] - b[0]) * (b[3] - b[1]) && !p.pictures.iter().any(|x| (x.bbox[2] - x.bbox[0]) * (x.bbox[3] - x.bbox[1]) > 0.7 * p.width * p.height)
 }
 
 /// Tables whose lines say where their cells are, or where they start and end:
@@ -831,7 +853,7 @@ pub(crate) fn drawn(p: &Page, chars: &[Placed], taken: &[[f32; 4]]) -> Vec<Table
         }
         for (hs, vs) in groups.values().filter(|g| g.0.len() >= 2 && !g.1.is_empty()).take(50) {
             if let Some(t) = grid(p, &h, &v, hs, vs, &all, &fuel) {
-                if free(&t.bbox, &out) && plausible(&t, true) {
+                if free(&t.bbox, &out) && plausible(&t, true) && !pictured(p, &t.bbox, t.rows * t.cols) {
                     out.push(t);
                 }
             }
@@ -854,13 +876,35 @@ pub(crate) fn drawn(p: &Page, chars: &[Placed], taken: &[[f32; 4]]) -> Vec<Table
             continue;
         }
         let c = Caption { label: String::new(), text: String::new(), x0: b[0], x1: b[0], y: f32::MIN, size: all.first().map_or(10.0, |w| w.size) };
-        if let Some(t) = build(&c, b, &ys, &h, &v, &all, &fuel) {
-            if (ys.len() >= 3 && plausible(&t, true) && t.cells.iter().all(|c| c.text.len() < 200)) || plausible(&t, false) {
+        if let Some(mut t) = build(&c, b, &ys, &h, &v, &all, &fuel) {
+            if let Some(higher) = headed(&t, b, &all, &fuel) {
+                if let Some(u) = build(&c, higher, &ys, &h, &v, &all, &fuel).filter(|u| u.cols == t.cols) {
+                    t = u;
+                }
+            }
+            if (ys.len() >= 3 && plausible(&t, true) && t.cells.iter().all(|c| c.text.len() < 200) || plausible(&t, false)) && !pictured(p, &t.bbox, t.rows * t.cols) {
                 out.push(t);
             }
         }
     }
     out
+}
+
+/// The box with the line above it, if that names columns: short parts, each
+/// standing over one of them.
+fn headed(t: &Table, b: [f32; 4], all: &[Word], fuel: &Fuel) -> Option<[f32; 4]> {
+    let size = all.first()?.size.min(12.0);
+    let zone = [b[0], b[1] - 2.2 * size, b[2], b[1] - 0.1];
+    let above = rows(inside(all, &zone, fuel), fuel);
+    let r = above.last()?;
+    // Where each column has its text.
+    let mut columns = vec![(f32::MAX, f32::MIN); t.cols];
+    for c in t.cells.iter().filter(|c| c.colspan == 1) {
+        let x = &mut columns[c.col];
+        *x = (x.0.min(c.bbox[0]), x.1.max(c.bbox[2]));
+    }
+    let over = |p: &Part| columns.iter().enumerate().any(|(k, c)| k > 0 && p.x1 > c.0 && p.x0 < c.1 && p.text.len() < 30);
+    (r.parts.iter().filter(|p| over(p)).count() * 2 >= r.parts.len() && r.parts.iter().any(over) && r.parts.iter().all(|p| p.text.len() < 40)).then(|| [b[0], r.y - r.size, b[2], b[3]])
 }
 
 /// The cells of lines that cross.
@@ -898,6 +942,10 @@ fn grid(p: &Page, h: &[Rule], v: &[(f32, f32, f32)], hs: &[usize], vs: &[usize],
         return None;
     }
     let inner = inside(all, &b, fuel);
+    // Every word is asked about the lines down the table.
+    if !fuel.take(inner.len().saturating_mul(vs.len())) {
+        return None;
+    }
     let lines = rows(inner, fuel);
     if lines.is_empty() || !fuel.take(lines.len().saturating_mul(nx + vs.len())) {
         return None;
@@ -1001,13 +1049,15 @@ pub(crate) fn aligned(list: &[Vec<Placed>]) -> Vec<(usize, usize, Table)> {
             j += 1;
         }
         if many >= 3 && fuel > 0 {
-            fuel = fuel.saturating_sub(4 * (end - i));
-            if let Some(t) = columned(&lines[i..end]) {
-                out.push((i, end, t));
-                i = end;
-                continue;
+            fuel = fuel.saturating_sub(8 * (end - i));
+            // Perhaps without the first line, a heading above the table; not
+            // with more cut off, or any list has an end that looks like one.
+            let found = columned(&lines[i..end]).map(|t| (i, t)).or_else(|| columned(&lines[i + 1..end]).map(|t| (i + 1, t)));
+            if let Some((from, t)) = found {
+                out.push((from, end, t));
             }
-            // Perhaps without the first line: a heading above the table.
+            i = end;
+            continue;
         }
         i += 1;
     }
@@ -1021,6 +1071,10 @@ fn columned(lines: &[Row]) -> Option<Table> {
         lines.iter().flat_map(|r| &r.parts).fold(f32::MIN, |m, p| m.max(p.x1)),
         lines.last()?.y + 0.3 * lines[lines.len() - 1].size,
     ];
+    // No page is wider; `columns` looks at every half point.
+    if !(b[2] - b[0] < 5000.0) {
+        return None;
+    }
     let cuts = columns(lines, &b, &[])?;
     let cols = cuts.len() + 1;
     if cols > 30 {
