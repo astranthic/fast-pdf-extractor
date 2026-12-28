@@ -3,155 +3,322 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>romapdf: fast PDF text extraction for Python, Node.js and Rust</title>
-<meta name="description" content="romapdf turns PDF into text, very fast. For Python, Node.js, Next.js, the browser and Rust. No dependencies.">
-<link rel="icon" type="image/svg+xml" href="icon.svg">
+<title>fast-pdf-extractor: fast PDF text extraction for Python, Node.js and Rust</title>
+<meta name="description" content="fast-pdf-extractor turns PDF into text, very fast. For Python, Node.js, Next.js, the browser and Rust. No dependencies.">
+<meta name="theme-color" content="#f6f2ea">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 @font-face { font-family: "Mona Sans"; src: url("mona-sans-var.woff2") format("woff2"); font-weight: 200 900; font-stretch: 75% 125%; font-display: swap; }
+:root { --bg: #f6f2ea; --ink: #231b12; --muted: #7c7062; --fill: #e8e1d4; --sand: #CDB79A; --grain: none;
+  --accent: radial-gradient(70% 45% at 95% 4%, #9C8369 0, transparent 75%), radial-gradient(60% 40% at 70% 102%, #7A644C 0, transparent 75%), radial-gradient(40% 25% at 100% 55%, #CDB79A55 0, transparent 75%), radial-gradient(60% 40% at 0% 30%, #7A644C77 0, transparent 70%); }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html { background: #ffffff; color: #111111; -webkit-text-size-adjust: 100%; }
-body { font: 500 18px/1.55 "Mona Sans", Arial, sans-serif; max-width: 1040px; margin: 0 auto; padding: 88px 40px 140px; }
-h1 { font-size: clamp(56px, 14vw, 152px); font-weight: 850; line-height: .95; letter-spacing: -.045em; }
-h2 { font-size: clamp(30px, 5vw, 46px); font-weight: 800; line-height: 1.1; letter-spacing: -.025em; margin-bottom: 36px; }
-section { margin-top: 136px; }
+[hidden] { display: none !important; }
+html { background: var(--bg); color: var(--ink); -webkit-text-size-adjust: 100%; }
+body { font: 450 17px/1.6 "Mona Sans", system-ui, sans-serif; }
+.wrap { max-width: 960px; margin: 0 auto; padding: 0 32px; }
+nav { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-top: 28px; }
+nav img { display: block; width: 150px; height: auto; }
+nav div { display: flex; gap: 4px; }
+a { color: var(--ink); text-underline-offset: 4px; text-decoration-thickness: 1px; border-radius: 4px; }
+a:hover { background: var(--fill); }
+nav a { text-decoration: none; padding: 6px 12px; border-radius: 99px; font-weight: 600; font-size: 15px; }
+header { padding: 112px 0 64px; }
+h1 { font-size: clamp(38px, 8.4vw, 86px); font-weight: 800; font-stretch: 108%; line-height: 1; letter-spacing: -.045em; }
+.lead { font-size: clamp(19px, 2.6vw, 25px); line-height: 1.45; color: var(--muted); max-width: 640px; margin: 24px 0 36px; }
+h2 { font-size: clamp(26px, 4vw, 36px); font-weight: 750; line-height: 1.15; letter-spacing: -.025em; margin-bottom: 20px; }
+h3 { font-size: 15px; font-weight: 700; margin: 36px 0 10px; }
+section { margin-top: 128px; }
 p { max-width: 640px; }
-p + p { margin-top: 18px; }
-a { color: #111111; text-decoration: underline #ff4d00 3px; text-underline-offset: 5px; }
-a:hover { text-decoration-color: #111111; }
-a:focus-visible, pre:focus-visible { outline: 3px solid #ff4d00; outline-offset: 4px; }
-.lead { font-size: clamp(21px, 3vw, 28px); font-weight: 600; line-height: 1.35; margin: 36px 0 32px; }
-video { display: block; width: 100%; aspect-ratio: 16 / 9; margin-top: 88px; background: #ffffff; }
-.row { margin-top: 26px; }
-.row div { display: flex; justify-content: space-between; gap: 20px; font-weight: 700; }
-.row span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.row i { display: block; height: 30px; min-width: 2px; margin-top: 6px; background: #b8b8b8; }
-.row.ours i { background: #ff4d00; }
-#drop { display: flex; align-items: center; justify-content: center; min-height: 200px; margin: 36px 0 28px; padding: 24px; background: #ff4d00; color: #111111; font-size: clamp(22px, 4vw, 34px); font-weight: 800; text-align: center; cursor: pointer; position: relative; overflow-wrap: anywhere; }
-#drop.over { background: #111111; color: #ffffff; }
-#drop:focus-within { outline: 3px solid #111111; outline-offset: 4px; }
+p + p { margin-top: 14px; }
+.muted { color: var(--muted); }
+.small { font-size: 14px; color: var(--muted); margin-top: 16px; }
+button { font: inherit; border: 0; cursor: pointer; background: var(--fill); color: var(--ink); border-radius: 99px; padding: 9px 18px; font-size: 14px; font-weight: 650; }
+button:hover { background: #ddd3c1; }
+
+.installs { display: grid; gap: 8px; max-width: 560px; }
+.cmd { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--fill); border-radius: 14px; padding: 8px 8px 8px 20px; }
+.cmd code { font-size: 14px; overflow-x: auto; white-space: nowrap; min-width: 0; padding: 4px 0; }
+.cmd button { background: var(--bg); min-width: 84px; flex: none; }
+.cmd button:hover { background: #fff; }
+
+.grain { background-image: var(--grain), var(--accent); background-color: #32281E; color: #f6f2ea; }
+.grain ::selection { background: var(--sand); color: var(--ink); }
+.panel { border-radius: 28px; padding: 48px; margin-top: 24px; }
+.head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.panel h2 { margin: 0; }
+.panel p { color: #e8e1d4; margin-top: 10px; }
+.grain button { background: #f6f2ea26; color: #f6f2ea; flex: none; }
+.grain button:hover { background: #f6f2ea40; }
+.times { font-size: clamp(76px, 17vw, 168px); font-weight: 800; line-height: 1; letter-spacing: -.055em; margin-top: 36px; font-variant-numeric: tabular-nums; }
+.row { margin-top: 20px; }
+.row div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+.row b { font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.row i { display: block; height: 14px; margin-top: 7px; border-radius: 99px; width: 0; min-width: 6px; background: #b39a7d; }
+.row.ours { font-size: 21px; }
+.row.ours i { height: 30px; background-image: var(--grain); background-color: #f6f2ea; }
+.row.ours b { font-weight: 800; }
+
+.picks { display: flex; flex-wrap: wrap; gap: 6px; margin: 24px 0 4px; }
+.picks button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+#one .row i { background: #b9ac99; }
+#one .row.ours i { height: 14px; background-color: #32281E; background-image: var(--grain), var(--accent); }
+#one .row.ours { font-size: inherit; }
+
+#drop { display: flex; align-items: center; justify-content: center; min-height: 220px; margin: 28px 0 24px; padding: 28px; border-radius: 28px; font-size: clamp(21px, 3.4vw, 30px); font-weight: 750; text-align: center; cursor: pointer; position: relative; overflow-wrap: anywhere; }
+#drop:hover, #drop.over, #drop:focus-within { background-image: var(--grain), linear-gradient(#7A644C, #7A644C); }
 #drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
-#sum { font-size: clamp(21px, 3vw, 28px); font-weight: 700; line-height: 1.35; }
-#text { max-height: 460px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: #f4f4f4; padding: 24px; }
-button { font: inherit; font-weight: 700; background: #111111; color: #ffffff; border: 0; padding: 10px 18px; margin-right: 18px; cursor: pointer; }
-.small { font-size: 15px; color: #6b6b6b; margin-top: 18px; }
-pre { font: 500 15px/1.75 ui-monospace, Menlo, Consolas, monospace; overflow-x: auto; margin: 28px 0; }
-code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .9em; }
-.warn { font-weight: 800; font-size: 22px; line-height: 1.4; }
-dl { margin-top: 48px; display: grid; grid-template-columns: 240px 1fr; gap: 22px 32px; }
-dt { font-weight: 800; }
-dd { max-width: 560px; }
+#sum { font-size: 21px; font-weight: 650; line-height: 1.4; }
+#text { max-height: 420px; white-space: pre-wrap; overflow-wrap: anywhere; margin: 16px 0; }
+.actions { display: flex; align-items: center; gap: 16px; }
+
+code, pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+pre { font-size: 14px; line-height: 1.75; overflow: auto; background: var(--fill); border-radius: 18px; padding: 22px 24px; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 28px 0; }
+.stats div { background: var(--fill); border-radius: 18px; padding: 20px 22px; }
+.stats b { display: block; font-size: 34px; font-weight: 800; letter-spacing: -.03em; line-height: 1.2; }
+.stats span { font-size: 14px; color: var(--muted); }
+footer { margin-top: 128px; padding-bottom: 64px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 20px; font-size: 14px; color: var(--muted); }
+footer img { display: block; width: 130px; height: auto; }
+
+:focus { outline: none; }
+a:focus-visible, button:focus-visible, pre:focus-visible, .cmd code:focus-visible { background: var(--sand); color: var(--ink); }
+.picks button[aria-pressed="true"]:focus-visible, .grain button:focus-visible { background: var(--sand); color: var(--ink); }
+.cmd button:focus-visible { background: var(--ink); color: var(--bg); }
+@media (forced-colors: active) { :focus-visible { outline: 2px solid; } }
+
 @media (max-width: 640px) {
-  body { font-size: 17px; padding: 48px 22px 88px; }
-  section { margin-top: 92px; }
-  video { margin-top: 56px; }
-  pre { font-size: 13px; }
-  dl { grid-template-columns: 1fr; gap: 4px; }
-  dd { margin-bottom: 20px; }
+  .wrap { padding: 0 18px; }
+  body { font-size: 16px; }
+  nav img { width: 122px; }
+  nav a { padding: 6px 8px; }
+  header { padding: 64px 0 24px; }
+  section { margin-top: 80px; }
+  .panel { padding: 28px 20px; margin: 32px -6px 0; border-radius: 22px; }
+  .stats { grid-template-columns: 1fr; }
+  pre { font-size: 12.5px; padding: 18px; }
+  footer { margin-top: 88px; }
 }
 </style>
 </head>
 <body>
+<div class="wrap">
+<nav>
+  <a href="https://github.com/astranthic"><img src="logo.png" width="918" height="191" alt="Astranthic"></a>
+  <div><a href="#try">Try it</a><a href="https://github.com/astranthic/fast-pdf-extractor">GitHub</a></div>
+</nav>
+
 <header>
-  <h1>romapdf</h1>
-  <p class="lead">romapdf extracts the text from PDF files, very fast. For Python, Node.js and Rust, with no dependencies.</p>
-  <p><a href="https://github.com/astranthic/romapdf">Source code on GitHub</a></p>
+  <h1>fast-pdf-extractor</h1>
+  <p class="lead">Text out of PDF files, very fast. For Python, Node.js, the browser and Rust, with no dependencies.</p>
+  <div class="installs">
+    <div class="cmd"><code tabindex="0">npm install fast-pdf-extractor</code><button type="button" aria-label="Copy the npm command">Copy</button></div>
+    <div class="cmd"><code tabindex="0">pnpm add fast-pdf-extractor</code><button type="button" aria-label="Copy the pnpm command">Copy</button></div>
+    <div class="cmd"><code tabindex="0">pip install fast-pdf-extractor</code><button type="button" aria-label="Copy the pip command">Copy</button></div>
+  </div>
+  <p class="small">pip has packages for Linux and Windows, not yet for macOS. npm works on macOS.</p>
 </header>
 
 <main>
-  <video controls playsinline preload="metadata" src="romapdf.mp4" aria-label="Video: romapdf reads 10,000 papers, 196,416 pages, in 7.5 seconds">
-    <a href="romapdf.mp4">Watch the video</a>
-  </video>
+  <section class="panel grain" id="bench" aria-labelledby="bench-title">
+    <div class="head">
+      <h2 id="bench-title">9,800 papers</h2>
+      <button type="button" id="replay">Replay</button>
+    </div>
+    <p>192,392 pages, 30 GB, all text out on an 8-core laptop. Seconds taken, so a shorter bar is better.</p>
+    <div class="times" aria-hidden="true"><span id="times">16</span>&times;</div>
+    <p>as fast as PDFium, and at least 11 times as fast as every other reader tested.</p>
+    <div id="race"></div>
+    <noscript><p>fast-pdf-extractor 7.3 s, pdfboss 84.2 s, PDFium 119.9 s, MuPDF 126.7 s, Poppler 206.7 s.</p></noscript>
+  </section>
 
-  <section>
+  <section id="one">
+    <h2>One file</h2>
+    <p class="muted">Milliseconds on the 8-core laptop. PDFium cannot use several threads on one document.</p>
+    <div class="picks" id="picks" role="group" aria-label="Choose a document"></div>
+    <p class="small" id="doc"></p>
+    <div id="single"></div>
+  </section>
+
+  <section id="try">
     <h2>Try it</h2>
-    <p>Choose a PDF, or drop one here. It is read in your browser and never leaves your computer.</p>
-    <label id="drop" for="file"><span id="say">Choose a PDF</span><input id="file" type="file" accept="application/pdf,.pdf"></label>
+    <p class="muted">Choose a PDF, or drop one here. It is read in your browser and never leaves your computer.</p>
+    <label id="drop" class="grain" for="file"><span id="say">Choose a PDF</span><input id="file" type="file" accept="application/pdf,.pdf"></label>
     <div id="result" hidden>
       <p id="sum" role="status"></p>
       <pre id="text" tabindex="0"></pre>
-      <p><button id="copy" type="button">Copy the text</button> <a id="save" download>Save as a text file</a></p>
+      <p class="actions"><button id="copy" type="button">Copy the text</button> <a id="save" download>Save as a text file</a></p>
     </div>
-    <p class="small">This version uses one core and WebAssembly. The program you install is faster.</p>
+    <p class="small">This version uses one core and WebAssembly, like the npm package.</p>
   </section>
 
   <section>
-    <h2>Benchmark</h2>
-    <p>Time to read 10,000 academic papers, 196,416 pages, on all cores of a laptop. A shorter bar is better.</p>
-    <div id="bench"></div>
-    <noscript><p>The chart needs JavaScript. The results are also in the <a href="https://github.com/astranthic/romapdf#benchmarks">README</a>.</p></noscript>
+    <h2>Use it</h2>
+    <h3>Python 3.9 or newer</h3>
+<pre tabindex="0"><code>import fast_pdf_extractor
+
+doc = fast_pdf_extractor.extract("paper.pdf")   # a path, bytes, or an open file
+print(doc.page_count, doc.text)
+
+# many files, all cores
+results = fast_pdf_extractor.extract_many(["a.pdf", "b.pdf"])</code></pre>
+    <h3>Node.js, Next.js and the browser</h3>
+<pre tabindex="0"><code>import { readFile } from "node:fs/promises";
+import { extract } from "fast-pdf-extractor";
+
+const { text, pages } = await extract(await readFile("paper.pdf"));   // or a File</code></pre>
+    <h3>Rust, in Cargo.toml</h3>
+<pre tabindex="0"><code>[dependencies]
+fast-pdf-extractor = { git = "https://github.com/astranthic/fast-pdf-extractor" }</code></pre>
+<pre tabindex="0" style="margin-top:8px"><code>let pdf = std::fs::read("file.pdf")?;
+let doc = fast_pdf_extractor::extract(&amp;pdf, 0)?;   // 0 = pick the number of threads</code></pre>
+    <p class="small">The <a href="https://github.com/astranthic/fast-pdf-extractor#readme">README</a> has more examples and the settings for the fast code in a Rust project.</p>
   </section>
 
   <section>
     <h2>How it was tested</h2>
-    <p>Computer: AMD Ryzen 7 4800H laptop, 8 cores, 15 GB RAM, Linux 6.8, in normal use, on 26 December 2026.</p>
-    <p>Papers: 10,000 academic PDFs picked at random, 31 GB. They were in memory, so disk speed is not included.</p>
-    <p>Task: read every page and write one text file per paper. Papers went in groups of 200. Each group was read once by each reader, taking turns, and the times were added up.</p>
-    <p>Programs: pypdfium2 5.16.0 (PDFium), PyMuPDF 2.3, Poppler 26.12.0 and pdfboss 2.18.2, each with its fastest setup of 8 or 16 workers. PDFium, MuPDF and pdfboss were called from Python.</p>
-    <p>One paper: Poppler was stopped on it after 60 seconds, which is in its time. pdfboss was also slow on that group. Without that group, romapdf was still at least 11 times as fast as every other reader.</p>
-    <p>On one core, with nine public PDFs, romapdf was 10 to 24 times as fast as the next fastest reader.</p>
-  </section>
-
-  <section>
-    <h2>Install</h2>
-    <p>Python 3.9 or newer, on Linux, macOS or Windows:</p>
-<pre tabindex="0"><code>pip install romapdf --find-links https://github.com/astranthic/romapdf/releases/expanded_assets/v0.3.0</code></pre>
-<pre tabindex="0"><code>import romapdf
-print(romapdf.extract("paper.pdf").text)</code></pre>
-    <p>Node.js, Next.js and the browser:</p>
-<pre tabindex="0"><code>npm install https://github.com/astranthic/romapdf/releases/download/v0.3.0/romapdf-0.3.0.tgz</code></pre>
-<pre tabindex="0"><code>import { extract } from "romapdf";
-const { text, pages } = await extract(file);</code></pre>
-    <p>The program itself: you need <a href="https://rustup.rs">Rust</a> and an x86-64 CPU with AVX2, which most have had since 2013. It is developed and tested on Linux.</p>
-<pre tabindex="0"><code>git clone https://github.com/astranthic/romapdf
-cd romapdf
-cargo build --release</code></pre>
-    <p>Then extract the text of a file:</p>
-<pre tabindex="0"><code>target/release/romapdf file.pdf > file.txt</code></pre>
-    <p>To use it as a library, add this to <code>Cargo.toml</code>:</p>
-<pre tabindex="0"><code>[dependencies]
-romapdf = { git = "https://github.com/astranthic/romapdf" }</code></pre>
-    <p>The <a href="https://github.com/astranthic/romapdf#quick-start">README</a> has the other options, and the setting that turns on the fast code in your own project.</p>
+    <div class="stats">
+      <div><b>9,800</b><span>academic PDFs picked at random</span></div>
+      <div><b>8</b><span>cores: one Ryzen 7 4800H laptop</span></div>
+      <div><b>99.85%</b><span>of characters match PDFium, on 100 PDFs</span></div>
+    </div>
+    <p>Each program read every page and wrote one text file per paper, using all cores. The files were already in memory, so disk speed is not counted.</p>
+    <p>Each reader ran at its fastest setting. PDFium, MuPDF and pdfboss were called from Python.</p>
+    <p>The npm package and the demo on this page use one core, so they are slower than these numbers.</p>
   </section>
 
   <section>
     <h2>Limits</h2>
-    <p class="warn">This is early software. Do not use it on PDFs from people you do not trust yet: specially made files can still crash or hang it.</p>
-    <dl>
-      <dt>Scanned PDFs</dt><dd>No text comes out. That needs OCR, which is not planned.</dd>
-      <dt>Files that need a password</dt><dd>Not supported. They give a clear error.</dd>
-      <dt>Arabic and Hebrew</dt><dd>Put in reading order, except text that the file stores in an unusual drawing order. Arabic stored as ready-shaped letters keeps those letter forms.</dd>
-      <dt>Tables</dt><dd>Only those with a caption ("Table 3 ..."), in English.</dd>
-      <dt>Headings, Markdown</dt><dd>Not produced.</dd>
-      <dt>ARM processors</dt><dd>It works, but there is no hand-written fast code for them yet.</dd>
-    </dl>
-  </section>
-
-  <section>
-    <p><a href="https://github.com/astranthic/romapdf">github.com/astranthic/romapdf</a></p>
-    <p>MIT license.</p>
+    <p><strong>This is early software. Specially made files can still crash or hang it,</strong> so be careful with PDFs from people you do not trust.</p>
+    <p class="muted">Scanned pages give no text, as there is no OCR. Files that need a password are not supported. Headings and Markdown are not produced.</p>
   </section>
 </main>
 
+<footer>
+  <a href="https://github.com/astranthic"><img src="logo.png" width="918" height="191" alt="Astranthic"></a>
+  <span><a href="https://github.com/astranthic/fast-pdf-extractor">github.com/astranthic/fast-pdf-extractor</a> &nbsp; MIT license</span>
+</footer>
+</div>
+
 <script>
-// Seconds for 10,000 papers, all cores.
-const BENCH = [
-  { name: "romapdf", s: 7.5, text: "7.5 s", ours: true },
-  { name: "pdfboss", s: 105.3, text: "1 min 45 s" },
-  { name: "PDFium", s: 124.6, text: "2 min 5 s" },
-  { name: "MuPDF", s: 130.9, text: "2 min 11 s" },
-  { name: "Poppler", s: 270.4, text: "4 min 30 s" },
-];
-const max = Math.max(...BENCH.map(b => b.s));
-for (const b of BENCH) {
+// Film grain: one tile of noise, laid over the brown.
+{
+  const c = document.createElement("canvas"), x = c.getContext("2d");
+  c.width = c.height = 180;
+  const img = x.createImageData(180, 180), d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const light = Math.random() < .5;
+    d[i] = light ? 255 : 0; d[i + 1] = light ? 236 : 0; d[i + 2] = light ? 208 : 0;
+    d[i + 3] = Math.random() * (light ? 62 : 110);
+  }
+  x.putImageData(img, 0, 0);
+  document.documentElement.style.setProperty("--grain", `url(${c.toDataURL()})`);
+}
+
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+const make = (into, name, ours) => {
   const row = document.createElement("div"), head = document.createElement("div");
-  const name = document.createElement("span"), value = document.createElement("span"), bar = document.createElement("i");
-  row.className = b.ours ? "row ours" : "row";
-  name.textContent = b.name;
-  value.textContent = b.text;
-  bar.style.width = 100 * b.s / max + "%";
-  head.append(name, value);
+  const label = document.createElement("span"), value = document.createElement("b"), bar = document.createElement("i");
+  row.className = ours ? "row ours" : "row";
+  label.textContent = name;
+  head.append(label, value);
   row.append(head, bar);
-  document.getElementById("bench").append(row);
+  into.append(row);
+  return { value, bar };
+};
+// All bars grow at the same speed, so the shortest time finishes first.
+function racer(rows, duration) {
+  let frame;
+  return (data) => {
+    cancelAnimationFrame(frame);
+    const max = Math.max(...data.map((d) => d.v));
+    const draw = (t) => data.forEach((d, i) => {
+      const v = Math.min(d.v, max * t);
+      rows[i].bar.style.width = 100 * v / max + "%";
+      rows[i].value.textContent = v.toFixed(d.places) + d.unit;
+    });
+    if (still.matches) return draw(1);
+    let from;
+    draw(0);
+    frame = requestAnimationFrame(function step(now) {
+      from ??= now;
+      const t = Math.min(1, (now - from) / duration);
+      draw(t);
+      if (t < 1) frame = requestAnimationFrame(step);
+    });
+  };
+}
+const whenSeen = (el, run) => {
+  const seen = new IntersectionObserver(([e]) => { if (e.isIntersecting) { seen.disconnect(); run(); } }, { threshold: .6 });
+  seen.observe(el);
+};
+
+// Seconds for 9,800 papers.
+const BATCH = [["fast-pdf-extractor", 7.3], ["pdfboss", 84.2], ["PDFium", 119.9], ["MuPDF", 126.7], ["Poppler", 206.7]]
+  .map(([name, v]) => ({ name, v, places: 1, unit: " s" }));
+const race = document.getElementById("race");
+const raceRows = BATCH.map((d, i) => make(race, d.name, i === 0));
+const runBatch = racer(raceRows, 3600);
+let countFrame;
+function count() {
+  cancelAnimationFrame(countFrame);
+  const el = document.getElementById("times");
+  if (still.matches) return void (el.textContent = 16);
+  let from;
+  el.textContent = 1;
+  countFrame = requestAnimationFrame(function step(now) {
+    from ??= now;
+    const t = Math.min(1, (now - from) / 1500);
+    el.textContent = Math.round(1 + 15 * (1 - (1 - t) ** 3));
+    if (t < 1) countFrame = requestAnimationFrame(step);
+  });
+}
+const replay = () => { runBatch(BATCH); count(); };
+if (!still.matches) document.getElementById("times").textContent = 1;
+if (still.matches) replay();
+else {
+  // Empty until the rows are on screen.
+  raceRows.forEach((r) => (r.value.textContent = "0.0 s"));
+  whenSeen(race, replay);
+}
+document.getElementById("replay").addEventListener("click", replay);
+
+// Milliseconds: PDFium, one core, all cores.
+const DOCS = [
+  ["LaTeX book", 1617, "2120", "51.4", "8.2"],
+  ["PDF specification", 756, "1089", "42.6", "5.6"],
+  ["Drawings paper", 22, "355", "9.3", "3.7"],
+  ["German maths book", 117, "172", "9.3", "3.3"],
+  ["Short paper", 8, "14.8", "0.46", "0.26"],
+];
+const single = document.getElementById("single"), picks = document.getElementById("picks");
+const oneRows = [make(single, "PDFium"), make(single, "fast-pdf-extractor, 1 core", true), make(single, "fast-pdf-extractor, all cores", true)];
+const runOne = racer(oneRows, 1400);
+let current = 0;
+function show(n) {
+  current = n;
+  const [name, pages, ...ms] = DOCS[n];
+  [...picks.children].forEach((b, i) => b.setAttribute("aria-pressed", i === n));
+  document.getElementById("doc").textContent = `${name}, ${pages.toLocaleString("en")} pages`;
+  runOne(ms.map((s) => ({ v: Number(s), places: (s.split(".")[1] || "").length, unit: " ms" })));
+}
+DOCS.forEach(([name], i) => {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = name;
+  b.addEventListener("click", () => show(i));
+  picks.append(b);
+});
+show(0);
+if (!still.matches) whenSeen(single, () => show(current));
+
+for (const button of document.querySelectorAll(".cmd button")) {
+  button.addEventListener("click", async () => {
+    const code = button.previousElementSibling;
+    try { await navigator.clipboard.writeText(code.textContent); button.textContent = "Copied"; }
+    catch { getSelection().selectAllChildren(code); button.textContent = "Selected"; }
+    setTimeout(() => (button.textContent = "Copy"), 1500);
+  });
 }
 </script>
 <script type="module">

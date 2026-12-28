@@ -1,11 +1,14 @@
-# romapdf
+# fast-pdf-extractor
 
-> Very fast PDF text extraction (PDF to text) for Python, Node.js, Next.js, the browser and Rust. No dependencies. MIT license.
+> Very fast PDF text extraction (PDF to text) for Python, Node.js, Next.js, the browser and Rust. No dependencies. MIT license. By Astranthic.
 
-Python: `import romapdf; romapdf.extract("paper.pdf").text` (a path, bytes or a file). Many files on all cores: `romapdf.extract_many(paths)`. Tables with captions: `romapdf.tables(path)`.
-Node.js, Next.js, browser: `import { extract } from "romapdf"; const { text, pages } = await extract(bytesOrFile)`.
+Install: `npm install fast-pdf-extractor`, `pnpm add fast-pdf-extractor` or `pip install fast-pdf-extractor` (pip wheels for Linux and Windows; no macOS pip yet, npm works on macOS).
+Python: `import fast_pdf_extractor; fast_pdf_extractor.extract("paper.pdf").text` (a path, bytes or a file). Many files on all cores: `fast_pdf_extractor.extract_many(paths)`. Tables with captions: `fast_pdf_extractor.tables(path)`.
+Node.js, Next.js, browser: `import { extract } from "fast-pdf-extractor"; const { text, pages } = await extract(bytesOrFile)`. The npm package uses one core.
 Not supported: scanned pages (no OCR), files that need a password, Markdown.
+Early software: specially made files can still crash or hang it.
 
-- [Source and README](https://github.com/astranthic/romapdf)
-- [Python package](https://github.com/astranthic/romapdf/blob/main/bindings/python/README.md)
-- [npm package](https://github.com/astranthic/romapdf/blob/main/bindings/npm/README.md)
+- [Website](https://astranthic.github.io/fast-pdf-extractor/)
+- [Source and README](https://github.com/astranthic/fast-pdf-extractor)
+- [Python package](https://github.com/astranthic/fast-pdf-extractor/blob/main/bindings/python/README.md)
+- [npm package](https://github.com/astranthic/fast-pdf-extractor/blob/main/bindings/npm/README.md)
