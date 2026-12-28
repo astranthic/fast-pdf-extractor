@@ -321,6 +321,8 @@ struct Draft {
     style: u8,
     /// Of the first and the last line.
     first_x0: f32,
+    /// Where the words of a list item start, behind its marker.
+    text_x0: f32,
     min_x0: f32,
     last: Line,
     last_page: usize,
@@ -385,6 +387,7 @@ impl Draft {
             size: line.size,
             style: line.style,
             first_x0: line.x0,
+            text_x0: f32::MAX,
             min_x0: line.x0,
             last: Line::default(),
             last_page: page,
@@ -850,6 +853,7 @@ fn assemble(l: &Layout, sheets: Vec<Sheet>, stats: &Stats) -> Vec<Draft> {
                     Some((m, bullet)) => {
                         d.b.marker = if bullet { "•".into() } else { m };
                         d.add(line, &s.links, number, region, &vocabulary, 1);
+                        d.text_x0 = line.words.get(1).map_or(f32::MAX, |w| w.x0);
                     }
                     None if turned => {
                         d.b.marker = "•".into();
@@ -919,6 +923,10 @@ fn goes_on(d: &Draft, line: &Line, column: (f32, f32), stats: &Stats, same_row: 
     let width = line.words.first().map_or(0.0, |w| w.x1 - w.x0);
     let room = if p.rtl { p.x0 - column.0 } else { column.1 - p.x1 };
     if d.b.kind == Kind::ListItem {
+        // Set under the words of the item, it belongs to it.
+        if (line.x0 - d.text_x0).abs() < 0.3 * size && d.text_x0 > d.first_x0 + 0.8 * size && !line.words.first().is_some_and(|w| line.words.len() > 1 && text::marker(&w.text).is_some()) {
+            return true;
+        }
         // Lines of an item stand further in than its marker, or go on where
         // the one above had no room left.
         if line.x0 < d.first_x0 + 0.5 * size && !lower && room > width + 0.6 * size {

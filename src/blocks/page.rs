@@ -244,6 +244,8 @@ pub struct Gutter {
     /// Those of them where that text is a long piece of a line.
     long_left: u32,
     long_right: u32,
+    /// Lines that start with a bullet: a list is a column, short as it may be.
+    listed: u32,
     group: u32,
 }
 
@@ -263,6 +265,7 @@ impl Gutter {
         for (side, part) in [(false, &row[from..k]), (true, &row[k..to])] {
             let (Some(a), Some(b)) = (part.first(), part.last()) else { continue };
             let chars: usize = part.iter().take(8).map(|w| w.text.len()).sum();
+            self.listed += (part.len() > 1 && matches!(a.text.as_str(), "•" | "▪" | "‣" | "●" | "◦" | "■")) as u32;
             let long = b.x1 - a.x0 > 9.0 * size && (part.len() >= 4 || chars >= 30);
             if side {
                 self.right += 1;
@@ -330,7 +333,7 @@ fn gutters(rows: &[Vec<Word>], size: f32) -> Vec<Gutter> {
         for w in row {
             let (a, b) = (end.max(from), w.x0.min(to));
             if end > f32::MIN && b - a >= least && open.len() < 24 && !open.iter().any(|g| g.x0.max(a) + least <= g.x1.min(b)) {
-                let mut g = Gutter { x0: a, x1: b, top: y, bottom: y, left: 0, right: 0, long_left: 0, long_right: 0, group: 0 };
+                let mut g = Gutter { x0: a, x1: b, top: y, bottom: y, left: 0, right: 0, long_left: 0, long_right: 0, listed: 0, group: 0 };
                 g.count(row, size);
                 // Columns may start higher on one side.
                 for up in rows[..i].iter().rev() {
@@ -352,23 +355,25 @@ fn gutters(rows: &[Vec<Word>], size: f32) -> Vec<Gutter> {
     done.retain(|g| g.left + g.right > 0);
     done.sort_by(|a, b| a.x0.total_cmp(&b.x0));
     done.truncate(2000);
-    let mut sums: Vec<[u32; 4]> = Vec::new();
+    let mut sums: Vec<[u32; 5]> = Vec::new();
     let mut end = f32::MIN;
     let mut start = f32::MIN;
     for g in &mut done {
         if g.mid() > end || g.mid() - start > 3.0 * size {
-            sums.push([0; 4]);
+            sums.push([0; 5]);
             (start, end) = (g.mid(), g.x1);
         }
         g.group = sums.len() as u32 - 1;
         let s = &mut sums[g.group as usize];
         // Strips that look at the same rows again say nothing new.
-        *s = [s[0].max(g.left), s[1].max(g.right), s[2].max(g.long_left), s[3].max(g.long_right)];
+        *s = [s[0].max(g.left), s[1].max(g.right), s[2].max(g.long_left), s[3].max(g.long_right), s[4].max(g.listed)];
         end = end.max(g.x1);
     }
     done.retain(|g| {
-        let [l, r, ll, lr] = sums[g.group as usize];
-        l >= 3 && r >= 3 && ll >= 3 && lr >= 3 && 2 * ll >= l && 2 * lr >= r
+        let [l, r, ll, lr, listed] = sums[g.group as usize];
+        let (left, right) = (ll >= 3 && 2 * ll >= l, lr >= 3 && 2 * lr >= r);
+        // Prose on both sides, or prose beside a bulleted list.
+        l >= 3 && r >= 3 && (left && right || (left || right) && listed >= 5)
     });
     // Two gutters are a column apart at least: of two closer ones the lesser is
     // the space behind list numbers or between the cells of a table.
@@ -403,7 +408,7 @@ fn ruled_gutters(shapes: &[Shape], width: f32, out: &mut Vec<Gutter>) {
     }
     let top = rules.iter().fold(f32::MAX, |m, r| m.min(r[1]));
     let bottom = rules.iter().fold(f32::MIN, |m, r| m.max(r[1]));
-    out.push(Gutter { x0, x1, top: top - 24.0, bottom: bottom + 12.0, left: 9, right: 9, long_left: 9, long_right: 9, group: 0 });
+    out.push(Gutter { x0, x1, top: top - 24.0, bottom: bottom + 12.0, left: 9, right: 9, long_left: 9, long_right: 9, listed: 0, group: 0 });
 }
 
 fn make_line(mut words: Vec<Word>, chars: &[Char]) -> Line {
