@@ -809,12 +809,21 @@ fn assemble(l: &Layout, sheets: Vec<Sheet>, stats: &Stats) -> Vec<Draft> {
                 }
                 continue;
             }
-            if marker.is_some() || glued {
+            // Right-to-left text is put in order letter by letter: its bullet
+            // is at one end of it.
+            let turned = line.rtl && (line.text.starts_with("• ") || line.text.ends_with(" •"));
+            if marker.is_some() || glued || turned {
                 let mut d = Draft::new(Kind::ListItem, number, line, region);
                 match marker {
                     Some((m, bullet)) => {
                         d.b.marker = if bullet { "•".into() } else { m };
                         d.add(line, &s.links, number, region, &vocabulary, 1);
+                    }
+                    None if turned => {
+                        d.b.marker = "•".into();
+                        d.add(line, &s.links, number, region, &vocabulary, 0);
+                        d.b.text = d.b.text.trim_matches([' ', '•']).to_string();
+                        d.words.iter_mut().for_each(|w| w.0 = 0);
                     }
                     None => {
                         d.b.marker = "•".into();
