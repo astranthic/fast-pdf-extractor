@@ -548,6 +548,42 @@ fn aligned(sheet: &mut Sheet, p: &Page) {
     sheet.lines = out;
 }
 
+/// A large first letter goes to the word it begins: the highest one beside it.
+fn drop_caps(w: &mut Vec<Word>, size: f32) {
+    let big = |w: &Word| w.size > 1.7 * size && w.text.chars().count() == 1 && w.text.chars().all(char::is_uppercase);
+    let caps: Vec<usize> = (0..w.len()).filter(|&k| big(&w[k])).take(16).collect();
+    let mut gone = Vec::new();
+    for k in caps {
+        let c = w[k].clone();
+        let beside = (0..w.len())
+            .filter(|&j| {
+                let o = &w[j];
+                o.size < 1.3 * size && o.x0 >= c.x1 - 0.3 * size && o.x0 < c.x1 + 1.5 * size && o.y > c.y - c.size && o.y <= c.y + 0.3 * size && o.text.starts_with(char::is_alphabetic)
+            })
+            .min_by(|&a, &b| w[a].y.total_cmp(&w[b].y).then(w[a].x0.total_cmp(&w[b].x0)));
+        // It is the letter of that line only if the line starts where it ends,
+        // and lines stand beside it: not a large letter of a figure.
+        if let Some(j) = beside.filter(|&j| w[j].y < c.y - 0.5 * size) {
+            let o = &mut w[j];
+            // "O" and "n": one word; "A" and "long": two.
+            if o.text.starts_with(char::is_lowercase) && o.x0 - c.x1 < 0.45 * size || c.text != "A" && c.text != "I" {
+                o.text.insert_str(0, &c.text);
+            } else {
+                o.text.insert_str(0, &format!("{} ", c.text));
+            }
+            o.x0 = c.x0;
+            gone.push(k);
+        }
+    }
+    if !gone.is_empty() {
+        let mut k = 0;
+        w.retain(|_| {
+            k += 1;
+            !gone.contains(&(k - 1))
+        });
+    }
+}
+
 /// The size most characters of the page have.
 fn usual_size(w: &[Word]) -> f32 {
     let mut v: Vec<(f32, usize)> = w.iter().map(|w| (w.size, w.text.len())).collect();
@@ -615,6 +651,7 @@ pub fn sheet(p: &Page, styles: &[u8], roles: &std::collections::HashMap<(usize, 
         }
     }
     let size = usual_size(&w);
+    drop_caps(&mut w, size);
     let rows = rows(w);
     let mut gutters = gutters(&rows, size);
     ruled_gutters(&p.shapes, p.width, &mut gutters);
