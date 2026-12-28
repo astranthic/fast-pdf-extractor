@@ -625,7 +625,8 @@ fn heading(l: &Line, column: (f32, f32), above: f32, next: Option<&Line>, stats:
         && l.x0 < column.0 + 1.5 * l.size && next.is_some_and(|n| n.face != l.face && n.y > l.y && n.y - l.y < 2.0 * stats.leading && n.x1 - n.x0 > 0.85 * width && n.text.starts_with(|c: char| !c.is_lowercase()));
     // Or in bold, small but with room above and plain text below.
     let labelled = bold && ratio >= 0.78 && !sentence && next.is_some_and(|n| n.style & BOLD == 0) || bold && upper && ratio >= 0.78;
-    if text::caption(t) || small && !(apart && short && (capitals || labelled || l.size >= 0.95 * under && (centered && (upper || bold) || bold && t.starts_with('§')))) {
+    let fits = short || labelled && l.x1 - l.x0 < 0.97 * width;
+    if text::caption(t) || small && !(apart && fits && (capitals || labelled || l.size >= 0.95 * under && (centered && (upper || bold) || bold && t.starts_with('§')))) {
         return 0;
     }
     let italic = l.style & ITALIC != 0;
@@ -634,6 +635,7 @@ fn heading(l: &Line, column: (f32, f32), above: f32, next: Option<&Line>, stats:
     // A section number with a heading in italics, small letters and all.
     let first_part = text::numbering(first).is_some_and(|n| n >= 2);
     let looks = first_part && italic && apart && !sentence && l.words.len() <= 14
+        || small && labelled && fits && apart
         || faced
         || bold && (short || (numbered || ratio > 1.08 || t.starts_with('§')) && apart && l.x1 - l.x0 < 0.97 * width) && (apart || numbered || upper || ratio > 1.05) && !sentence
         || upper && short && apart && (centered || numbered) && !sentence
@@ -754,7 +756,10 @@ fn assemble(l: &Layout, sheets: Vec<Sheet>, stats: &Stats) -> Vec<Draft> {
                 continue;
             }
             let before = k.checked_sub(1).map(|j| &s.lines[j]).filter(|p| p.region == line.region && p.table == 0);
-            let above = before.map_or(10.0 * line.size, |p| line.y - p.y);
+            let mut above = before.map_or(10.0 * line.size, |p| line.y - p.y);
+            if before.is_some_and(|p| p.size > 1.04 * line.size && p.style & BOLD != 0) && out.last().is_some_and(|d| d.b.kind == Kind::Heading) {
+                above = above.max(2.0 * stats.leading);
+            }
             // Small print under a rule, or after a gap with a number, at the foot.
             if footnotes != Some(line.region) && line.y > 0.6 * s.height && line.size < 0.93 * stats.body {
                 let ruled = s.feet.iter().any(|f| line.x0 >= f[0] - 30.0 && line.x0 <= f[1] && line.y > f[2] && line.y - f[2] < 2.5 * line.size);
@@ -780,7 +785,7 @@ fn assemble(l: &Layout, sheets: Vec<Sheet>, stats: &Stats) -> Vec<Draft> {
                 continue;
             }
             let outlined = bookmarked(marks, &line.text);
-            let next = s.lines.get(k + 1).filter(|n| n.region == line.region && n.table == 0);
+            let next = s.lines[k + 1..].iter().take(4).find(|n| n.size > 0.8 * line.size || n.text.len() > 12).filter(|n| n.region == line.region && n.table == 0);
             let mut level = heading(line, region, above, next, stats);
             if running[k] && !(stats.tags && (1..=page::TITLE).contains(&line.role)) {
                 level = 0;
@@ -1073,7 +1078,7 @@ fn levels(all: &mut [Draft], stats: &Stats, heights: &[f32]) {
         .iter()
         .enumerate()
         .filter(|(_, d)| {
-            d.b.page == first && first < 3 && matches!(d.b.kind, Kind::Heading | Kind::Paragraph) && d.lines <= 5 && d.size >= 1.15 * stats.body && d.b.bbox[1] < 0.6 * heights.get(first).copied().unwrap_or(800.0) && d.b.text.chars().filter(|c| c.is_alphabetic()).count() >= 4
+            d.b.page == first && first < 3 && matches!(d.b.kind, Kind::Heading | Kind::Paragraph) && d.lines <= 5 && d.size >= if d.style & BOLD != 0 { 1.15 } else { 1.2 } * stats.body && d.b.bbox[1] < 0.6 * heights.get(first).copied().unwrap_or(800.0) && d.b.text.chars().filter(|c| c.is_alphabetic()).count() >= 4
         })
         .max_by(|a, b| a.1.size.total_cmp(&b.1.size).then(b.0.cmp(&a.0)))
         .map(|x| x.0);
