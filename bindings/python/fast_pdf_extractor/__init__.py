@@ -257,6 +257,8 @@ def _answers(finder: Any, questions: List[str], blocks: Dict[str, Any], threads:
             continue
         for s in b.get("sentences") or [b]:
             units.append((s["text"], b["page"], tuple(s["bbox"])))
+    # Scraps of formulas answer nothing.
+    units = [u for u in units if sum(c.isalnum() for c in u[0]) > 3]
     found = finder.find(questions, [u[0] for u in units], threads=threads) if units else [[] for _ in questions]
     return [
         Answer(q, [Found(units[k][0], units[k][1] + 1, units[k][2], score) for k, score in best]) for q, best in zip(questions, found)
