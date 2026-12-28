@@ -18,6 +18,12 @@ classifiers = [
     "Typing :: Typed",
 ]
 
+[project.optional-dependencies]
+ocr = ["numpy", "onnxruntime>=1.17", "pillow>=10"]
+structured = ["romaparse"]
+questions = ["romaskim"]
+all = ["fast-pdf-extractor[ocr,structured,questions]"]
+
 [project.urls]
 Homepage = "https://astranthic.github.io/fast-pdf-extractor/"
 Source = "https://github.com/astranthic/fast-pdf-extractor"
