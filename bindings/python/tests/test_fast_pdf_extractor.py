@@ -94,5 +94,5 @@ class Extract(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    print(sys.version, fast-pdf-extractor._lib._name)
+    print(sys.version, fast_pdf_extractor._lib._name)
     unittest.main()
