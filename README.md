@@ -1,15 +1,24 @@
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-white.png">
+  <img src="docs/images/logo.png" alt="Astranthic" width="260">
+</picture>
+</p>
+
 <h1 align="center">fast-pdf-extractor</h1>
 
-<p align="center"><b>Very fast PDF text extraction for Python, Node.js and Rust. Written from scratch, zero dependencies.</b></p>
+<p align="center">Gets the text out of PDF files, fast, in Python, Node.js and Rust. Written from scratch, with zero dependencies.</p>
+
+<p align="center"><a href="https://astranthic.github.io/fast-pdf-extractor/"><b>Website</b></a></p>
 
 <p align="center">
   <a href="https://github.com/astranthic/fast-pdf-extractor/actions/workflows/ci.yml"><img src="https://github.com/astranthic/fast-pdf-extractor/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-black" alt="MIT license"></a>
-  <img src="https://img.shields.io/badge/dependencies-0-black" alt="Zero dependencies">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-7c7062" alt="MIT license"></a>
+  <img src="https://img.shields.io/badge/dependencies-0-7c7062" alt="Zero dependencies">
 </p>
 
 <p align="center">
-  <a href="#quick-start">Quick start</a> ·
+  <a href="#install">Install</a> ·
   <a href="#use-it-in-your-code">Use it in your code</a> ·
   <a href="#benchmarks">Benchmarks</a> ·
   <a href="#how-it-works">How it works</a> ·
@@ -17,103 +26,27 @@
   <a href="CONTRIBUTING.md">Contributing</a>
 </p>
 
----
-
-A 1,617-page PDF in **8 ms** on all cores, or 51 ms on one. No PDFium, no MuPDF, no C libraries and no crates: the
-decompressor, decryption, font decoder and page reader are all in this repository.
-
 > [!WARNING]
 > **Early software.** Do not use it on PDFs from people you do not trust yet: specially made files can still crash or hang it.
 
-## Quick start
-
-### Python
+## Install
 
 ```bash
-pip install fast-pdf-extractor
+npm install fast-pdf-extractor    # Node.js, Next.js, browser
+pnpm add fast-pdf-extractor
+pip install fast-pdf-extractor    # Python 3.9 or newer
 ```
 
-```python
-import fast_pdf_extractor
-doc = fast_pdf_extractor.extract("paper.pdf")          # a path, bytes, or an open file
-print(doc.page_count, doc.text)
-results = fast_pdf_extractor.extract_many(["a.pdf", "b.pdf"])   # many files, all cores
-```
+| Package | Runs on | Cores |
+|---|---|---|
+| npm / pnpm | Linux, macOS, Windows and browsers (WebAssembly, nothing to compile) | One |
+| pip | Linux (x86-64 and ARM) and Windows. **No macOS package yet** | All |
 
-Ready for Linux (x86-64 and ARM), macOS and Windows, Python 3.9 or newer. More in [bindings/python](bindings/python/README.md).
-
-### Node.js, Next.js and the browser
-
-```bash
-npm install fast-pdf-extractor
-```
-
-```js
-import { extract } from "fast-pdf-extractor";
-const { text, pages } = await extract(await readFile("paper.pdf"));   // or a File from a form
-```
-
-It is WebAssembly: nothing to compile, and it runs in route handlers and in client components. More, with a complete Next.js example,
-in [bindings/npm](bindings/npm/README.md).
-
-### The program
-
-You need [Rust](https://rustup.rs) and an x86-64 CPU with AVX2 (most since 2013). For other processors see below.
-
-```bash
-git clone https://github.com/astranthic/fast-pdf-extractor
-cd fast-pdf-extractor
-cargo build --release
-
-target/release/fast-pdf-extractor file.pdf > file.txt     # pages are separated by form feeds
-target/release/fast-pdf-extractor file.pdf -t 1           # use one thread
-target/release/fast-pdf-extractor file.pdf --bench 20     # best and median time in ms
-target/release/fast-pdf-extractor file.pdf --tables       # tables, tab-separated, with their captions
-target/release/fast-pdf-extractor file.pdf --images out/  # pictures as JPEG, JPEG 2000, PNG or TIFF files
-target/release/fast-pdf-extractor --batch out/ *.pdf       # many files at once, one .txt each
-```
-
-On an older x86-64 CPU, build with `RUSTFLAGS="-C target-cpu=x86-64" cargo build --release`; on ARM, with `RUSTFLAGS= cargo build
---release`. It works, but takes about 2 to 3 times as long.
-
-### As a Rust library
-
-```toml
-[dependencies]
-fast-pdf-extractor = { git = "https://github.com/astranthic/fast-pdf-extractor" }
-```
-
-```rust
-let pdf = std::fs::read("file.pdf")?;
-let doc = fast_pdf_extractor::extract(&pdf, 0)?;      // 0 = pick the number of threads
-for page in doc.text.split('\x0c') {
-    println!("{page}");
-}
-```
-
-For more than the text, `fast_pdf_extractor::layout::layout` gives every character with its place, size, font and colour, and the lines,
-boxes, pictures, links, bookmarks and structure tags of each page. `fast_pdf_extractor::table::all` turns that into tables with rows and cells.
-
-Your own project must switch on the fast code, or it runs 2 to 3 times slower: put this into its `.cargo/config.toml`.
-
-```toml
-[build]
-rustflags = ["-C", "target-cpu=x86-64-v3"]
-```
-
-### In the browser
-
-```bash
-cargo run --release --bin serve             # then open http://localhost:4100
-```
-
-Drop in one PDF or a whole folder, read the text, and compare speed and text with PDFium. It only listens on your own computer.
-
-<img src="docs/images/test-page.png" alt="The test page: two PDFs read in 2 ms, 27 times faster than PDFium, with 99.98% matching characters" width="720">
+More: [Python](bindings/python/README.md) · [Node.js and Next.js](bindings/npm/README.md) · [the program and the Rust library](#program-and-rust-library)
 
 ## Use it in your code
 
-Install it first: see [Quick start](#quick-start).
+Install it first: see [Install](#install).
 
 ### Python
 
@@ -195,6 +128,20 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 ## Benchmarks
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/bench-one-file-dark.png">
+  <img src="docs/images/bench-one-file.png" alt="One PDF of 1,617 pages: PDFium 2,120 ms, fast-pdf-extractor 51.4 ms on one core and 8.2 ms on 8 cores" width="720">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/bench-batch-dark.png">
+  <img src="docs/images/bench-batch.png" alt="9,800 PDFs, 192,392 pages on 8 cores: fast-pdf-extractor 7.3 s, pdfboss 84.2 s, PDFium 119.9 s, MuPDF 126.7 s, Poppler 206.7 s" width="720">
+</picture>
+
+The second chart is a separate batch test: 9,800 academic PDFs on an 8-core Ryzen 7 4800H laptop, all cores, files in memory.
+
+### Single files
+
 AMD Ryzen 7 4800H (8 cores), Linux, against PDFium 5.15.2. Times in ms, lower is better.
 
 | PDF | Pages | PDFium | fast-pdf-extractor, 1 core | | fast-pdf-extractor, all cores | |
@@ -214,6 +161,61 @@ Please read these numbers fairly:
 - Most test files are research papers and manuals. Other kinds of PDF may behave differently.
 
 Method, memory use and more: [docs/RESULTS.md](docs/RESULTS.md). To repeat it: [CONTRIBUTING.md](CONTRIBUTING.md#measuring).
+
+## Program and Rust library
+
+### The program
+
+You need [Rust](https://rustup.rs) and an x86-64 CPU with AVX2 (most since 2013). For other processors see below.
+
+```bash
+git clone https://github.com/astranthic/fast-pdf-extractor
+cd fast-pdf-extractor
+cargo build --release
+
+target/release/fast-pdf-extractor file.pdf > file.txt     # pages are separated by form feeds
+target/release/fast-pdf-extractor file.pdf -t 1           # use one thread
+target/release/fast-pdf-extractor file.pdf --bench 20     # best and median time in ms
+target/release/fast-pdf-extractor file.pdf --tables       # tables, tab-separated, with their captions
+target/release/fast-pdf-extractor file.pdf --images out/  # pictures as JPEG, JPEG 2000, PNG or TIFF files
+target/release/fast-pdf-extractor --batch out/ *.pdf       # many files at once, one .txt each
+```
+
+On an older x86-64 CPU, build with `RUSTFLAGS="-C target-cpu=x86-64" cargo build --release`; on ARM, with `RUSTFLAGS= cargo build
+--release`. It works, but takes about 2 to 3 times as long.
+
+### As a Rust library
+
+```toml
+[dependencies]
+fast-pdf-extractor = { git = "https://github.com/astranthic/fast-pdf-extractor" }
+```
+
+```rust
+let pdf = std::fs::read("file.pdf")?;
+let doc = fast_pdf_extractor::extract(&pdf, 0)?;      // 0 = pick the number of threads
+for page in doc.text.split('\x0c') {
+    println!("{page}");
+}
+```
+
+For more than the text, `fast_pdf_extractor::layout::layout` gives every character with its place, size, font and colour, and the lines,
+boxes, pictures, links, bookmarks and structure tags of each page. `fast_pdf_extractor::table::all` turns that into tables with rows and cells.
+
+Your own project must switch on the fast code, or it runs 2 to 3 times slower: put this into its `.cargo/config.toml`.
+
+```toml
+[build]
+rustflags = ["-C", "target-cpu=x86-64-v3"]
+```
+
+### Test page
+
+```bash
+cargo run --release --bin serve             # then open http://localhost:4100
+```
+
+Drop in one PDF or a whole folder, read the text, and compare speed and text with PDFium. It only listens on your own computer.
 
 ## How it works
 
@@ -236,6 +238,7 @@ The full tour is in [docs/DESIGN.md](docs/DESIGN.md). Ideas that failed, with nu
 | Arabic and Hebrew | Put in reading order. Right in most files we know the text of, but vowel marks and Nastaliq script (Urdu) still have errors. Arabic stored as ready-shaped letters keeps those letter forms |
 | Tables | Only those with a caption ("Table 3 ..."), in English |
 | Headings, Markdown | Not produced |
+| macOS with Python | There is no macOS pip package yet. npm and pnpm work on macOS |
 | ARM, macOS, Windows | Tested on every change, but not as fast on ARM, which has no hand-written vector code yet |
 
 See [ROADMAP.md](ROADMAP.md) for what comes next.
