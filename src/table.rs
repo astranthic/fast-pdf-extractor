@@ -779,8 +779,10 @@ fn plausible(t: &Table, ruled: bool) -> bool {
     }
     let leaders = t.cells.iter().filter(|c| c.text.contains("....") || c.text.contains(". . .")).count();
     let letters: usize = lengths.iter().sum();
+    // A form to fill in: ruled, its columns named and most rows still empty.
+    let form = ruled && t.cols >= 3 && t.rows >= 3 && t.cells.iter().filter(|c| c.row == 0 && !c.text.is_empty()).map(|c| c.colspan).sum::<usize>() * 5 >= t.cols * 4;
     // Charts have figures along their edges and little inside.
-    if leaders * 4 > t.rows || letters < 2 * filled || median > 45 || long * 8 > t.cells.len() || filled * 10 < t.rows * t.cols * 4 {
+    if leaders * 4 > t.rows || letters < 2 * filled || median > 45 || long * 8 > t.cells.len() || !form && filled * 10 < t.rows * t.cols * 4 {
         return false;
     }
     // The first column of a list holds its markers.
@@ -795,7 +797,7 @@ fn plausible(t: &Table, ruled: bool) -> bool {
     }
     let figures = all >= 2 && numbers * 10 >= all * 6;
     if ruled {
-        filled * 2 >= t.rows * t.cols || figures && filled * 3 >= t.rows * t.cols
+        form || filled * 2 >= t.rows * t.cols || figures && filled * 3 >= t.rows * t.cols
     } else {
         figures && t.rows >= 3 || t.cols >= 3 && t.rows >= 4 && median <= 28 && long == 0 && filled * 10 >= t.rows * t.cols * 7
     }
@@ -851,7 +853,7 @@ pub(crate) fn drawn(p: &Page, chars: &[Placed], taken: &[[f32; 4]]) -> Vec<Table
         }
         for (hs, vs) in groups.values().filter(|g| g.0.len() >= 2 && !g.1.is_empty()).take(50) {
             if let Some(t) = grid(p, &h, &v, hs, vs, &all, &fuel) {
-                if free(&t.bbox, &out) && plausible(&t, true) && !pictured(p, &t.bbox, t.cells.len()) {
+                if free(&t.bbox, &out) && plausible(&t, true) && !pictured(p, &t.bbox, t.rows * t.cols) {
                     out.push(t);
                 }
             }
@@ -880,7 +882,7 @@ pub(crate) fn drawn(p: &Page, chars: &[Placed], taken: &[[f32; 4]]) -> Vec<Table
                     t = u;
                 }
             }
-            if (ys.len() >= 3 && plausible(&t, true) && t.cells.iter().all(|c| c.text.len() < 200) || plausible(&t, false)) && !pictured(p, &t.bbox, t.cells.len()) {
+            if (ys.len() >= 3 && plausible(&t, true) && t.cells.iter().all(|c| c.text.len() < 200) || plausible(&t, false)) && !pictured(p, &t.bbox, t.rows * t.cols) {
                 out.push(t);
             }
         }

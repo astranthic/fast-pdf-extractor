@@ -173,7 +173,7 @@ fn rows(mut w: Vec<Word>) -> Vec<Vec<Word>> {
             let small = w.size < 0.85 * l.1;
             // A script stands beside what it belongs to; small print that
             // only lies near a large letter is a line of its own.
-            let near = if small { d < 0.55 * l.1 && (d < 0.2 * w.size || l.2.iter().take(200).any(|o| w.x0 < o.x1 + 0.3 * l.1 && w.x1 > o.x0 - 0.3 * l.1)) } else { d < 0.3 * w.size.min(l.1) };
+            let near = if small { d < 0.55 * l.1 && (d < 0.2 * w.size || w.text.len() <= 3 && l.2.iter().take(200).any(|o| w.x0 < o.x1 + 0.3 * l.1 && w.x1 > o.x0 - 0.3 * l.1)) } else { d < 0.3 * w.size.min(l.1) };
             if near && best.map_or(true, |b| d < b.0) {
                 best = Some((d, k));
             }
@@ -247,7 +247,12 @@ impl Gutter {
     fn count(&mut self, row: &[Word], size: f32) {
         let mid = self.mid();
         let k = row.partition_point(|w| w.x0 < mid);
-        for (side, part) in [(false, &row[..k]), (true, &row[k..])] {
+        // The piece of line beside the strip: what is beyond a wide gap (the
+        // number in front of an entry, say) is not what makes a column.
+        let apart = |w: &[Word]| w[1].x0 - w[0].x1 > 2.2 * size;
+        let from = row[..k].windows(2).rposition(apart).map_or(0, |i| i + 1);
+        let to = row[k..].windows(2).position(apart).map_or(row.len(), |i| k + i + 1);
+        for (side, part) in [(false, &row[from..k]), (true, &row[k..to])] {
             let (Some(a), Some(b)) = (part.first(), part.last()) else { continue };
             let chars: usize = part.iter().take(8).map(|w| w.text.len()).sum();
             let long = b.x1 - a.x0 > 9.0 * size && (part.len() >= 4 || chars >= 30);
@@ -357,7 +362,17 @@ fn gutters(rows: &[Vec<Word>], size: f32) -> Vec<Gutter> {
         let [l, r, ll, lr] = sums[g.group as usize];
         l >= 3 && r >= 3 && ll >= 3 && lr >= 3 && 2 * ll >= l && 2 * lr >= r
     });
-    done
+    // Two gutters are a column apart at least: of two closer ones the lesser is
+    // the space behind list numbers or between the cells of a table.
+    let weight = |g: &Gutter| sums[g.group as usize][2] + sums[g.group as usize][3];
+    done.sort_by(|a, b| weight(b).cmp(&weight(a)).then((a.group).cmp(&b.group)));
+    let mut kept: Vec<Gutter> = Vec::with_capacity(done.len());
+    for g in done {
+        if !kept.iter().any(|k| k.group != g.group && (k.mid() - g.mid()).abs() < 9.0 * size) {
+            kept.push(g);
+        }
+    }
+    kept
 }
 
 /// Two columns of tables: lines across that all end before a strip, others
@@ -515,7 +530,7 @@ fn aligned(sheet: &mut Sheet, p: &Page) {
         let found = crate::table::aligned(&list);
         drop(list);
         let mut run = run.into_iter().enumerate();
-        for (from, to, t) in found.into_iter().filter(|x| !crate::table::pictured(p, &x.2.bbox, x.2.cells.len())) {
+        for (from, to, t) in found.into_iter().filter(|x| !crate::table::pictured(p, &x.2.bbox, x.2.rows * x.2.cols)) {
             out.extend(run.by_ref().take_while(|x| x.0 < from).map(|x| x.1));
             // `take_while` has taken the first line of the table already.
             run.by_ref().take(to - from - 1).for_each(drop);

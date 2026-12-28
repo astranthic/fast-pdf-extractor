@@ -591,7 +591,8 @@ fn heading(l: &Line, column: (f32, f32), above: f32, next: Option<&Line>, stats:
     let first = words.next().unwrap_or("");
     let numbered = text::numbering(first).is_some() && words.next().is_some_and(|w| w.starts_with(|c: char| c.is_alphabetic() && !c.is_lowercase()));
     let sentence = t.ends_with(['.', ':']) && !numbered;
-    if text::named_heading(t).is_some() && short && (bold || upper || centered || apart) {
+    let cjk = t.starts_with(['第', '（']) || t.chars().nth(1) == Some('、') || t.chars().nth(2) == Some('、');
+    if text::named_heading(t).is_some() && short && (bold || upper || centered || apart || cjk) {
         return 2;
     }
     // Notes and annexes have headings smaller than the text of the document.
@@ -603,7 +604,13 @@ fn heading(l: &Line, column: (f32, f32), above: f32, next: Option<&Line>, stats:
     let italic = l.style & ITALIC != 0;
     // A few words in italics on their own, with upright text below.
     let subhead = italic && apart && l.words.len() <= 7 && l.x1 - l.x0 < 0.6 * width && t.starts_with(char::is_uppercase) && !t.ends_with(['.', ':', ',', ';', '?']) && next.is_some_and(|n| n.style & ITALIC == 0 && n.y - l.y < 3.0 * stats.leading);
-    let looks = bold && (short || (numbered || ratio > 1.08 || t.starts_with('§')) && apart && l.x1 - l.x0 < 0.97 * width) && (apart || numbered || upper || ratio > 1.05) && !sentence
+    // A section number with a heading in italics, small letters and all.
+    let first_part = text::numbering(first).is_some_and(|n| n >= 2);
+    // Capitals in bold over two lines.
+    let long = upper && bold && apart && !sentence && next.is_some_and(|n| n.style & BOLD != 0 && !n.text.chars().any(char::is_lowercase) && n.x1 - n.x0 < 0.8 * width && n.y - l.y < 1.6 * l.size);
+    let looks = first_part && italic && apart && !sentence && l.words.len() <= 14
+        || long
+        || bold && (short || (numbered || ratio > 1.08 || t.starts_with('§')) && apart && l.x1 - l.x0 < 0.97 * width) && (apart || numbered || upper || ratio > 1.05) && !sentence
         || upper && short && apart && (centered || numbered) && !sentence
         || numbered && apart && short && !sentence && (ratio > 1.05 || italic)
         || subhead;
@@ -693,8 +700,10 @@ fn assemble(l: &Layout, sheets: Vec<Sheet>, stats: &Stats) -> Vec<Draft> {
             // Small print under a rule, or after a gap with a number, at the foot.
             if footnotes != Some(line.region) && line.y > 0.6 * s.height && line.size < 0.93 * stats.body {
                 let ruled = s.feet.iter().any(|f| line.x0 >= f[0] - 30.0 && line.x0 <= f[1] && line.y > f[2] && line.y - f[2] < 2.5 * line.size);
+                // Nothing but small print follows notes.
+                let last = || s.lines[k..].iter().take(60).filter(|o| o.region == line.region && o.table == 0).all(|o| o.size < 0.97 * stats.body);
                 let noted = line.role == page::NOTE
-                    || above > 1.4 * stats.leading && line.words.first().is_some_and(|w| w.text.starts_with(|c: char| c.is_ascii_digit() || matches!(c, '*' | '†' | '‡' | '∗' | '¹' | '²' | '³')) && w.text.len() <= 6);
+                    || above > 1.4 * stats.leading && line.words.first().is_some_and(|w| w.text.starts_with(|c: char| c.is_ascii_digit() || matches!(c, '*' | '†' | '‡' | '∗' | '¹' | '²' | '³')) && w.text.len() <= 3) && last();
                 if ruled || noted {
                     footnotes = Some(line.region);
                 }
