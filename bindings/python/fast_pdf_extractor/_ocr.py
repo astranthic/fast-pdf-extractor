@@ -36,7 +36,8 @@ _CANVAS = 6000  # pixels of a page's longer side
 _DETECT = 960  # longer side of what the detector sees
 _HEIGHT = 48  # of a line, as the recogniser takes it
 _WIDEST = 3200
-_SURE = 0.55  # lines read with less confidence are noise
+_SQUEEZE = 1.0  # of a line's width, before it is read
+_SURE = 0.65  # lines read with less confidence are noise, not print
 # Below this the page is tried turned round, or with another script's model.
 _DOUBT = 0.80
 
@@ -279,6 +280,8 @@ def _session(name: str, threads: int) -> ort.InferenceSession:
     o.intra_op_num_threads = threads
     o.inter_op_num_threads = 1
     o.log_severity_level = 3
+    # Threads that wait by spinning take the processor from those that work.
+    o.add_session_config_entry("session.intra_op.allow_spinning", "0")
     # Pictures differ in size: the arena would keep the largest of everything.
     o.enable_cpu_mem_arena = False
     o.enable_mem_pattern = False
@@ -292,15 +295,28 @@ class _Reader:
         with open(os.path.join(_models.FOLDER, name + ".txt"), encoding="utf-8") as f:
             self.keys = [""] + f.read().split("\n")[:-1] + [" "]
         self.session = _session(name + ".onnx", 1)
+        self.cjk = np.array([len(k) == 1 and ("\u2e80" <= k <= "\u9fff" or "\uff00" <= k <= "\uffef") for k in self.keys])
 
     def __call__(self, line: Image.Image) -> Tuple[str, float]:
-        width = min(max(16, round(_HEIGHT * line.width / line.height)), _WIDEST)
+        width = min(max(16, round(_HEIGHT * _SQUEEZE * line.width / line.height)), _WIDEST)
         width = (width + 7) // 8 * 8
         a = np.asarray(line.resize((width, _HEIGHT), Image.Resampling.BILINEAR, reducing_gap=2.0), np.float32)
         x = np.empty((1, 3, _HEIGHT, width), np.float32)
         x[0] = a * (1 / 127.5) - 1
         y = self.session.run(None, {"x": x})[0][0]
-        best = y.argmax(1)
+        text, sure = self._text(y, y.argmax(1))
+        # The multilingual model slips Chinese characters into doubtful Latin
+        # words: a line that is mostly Latin is read again without them.
+        latin = sum(c.isascii() and c.isalpha() for c in text)
+        if latin and any("\u2e80" <= c <= "\uffef" for c in text) and latin > 2 * sum("\u2e80" <= c <= "\u9fff" for c in text):
+            n = min(y.shape[1], len(self.cjk))
+            y = y.copy()
+            y[:, :n][:, self.cjk[:n]] = 0
+            text, sure = self._text(y, y.argmax(1))
+        return text, sure
+
+    def _text(self, y: np.ndarray, best: np.ndarray) -> Tuple[str, float]:
+        """Greedy CTC: repeats count once, class 0 is "nothing"."""
         kept = np.flatnonzero((best != 0) & np.concatenate(([True], best[1:] != best[:-1])))
         if not len(kept):
             return "", 0.0
@@ -337,13 +353,17 @@ class _Found(NamedTuple):
     end: np.ndarray
 
 
+# A detection takes some 150 MB while it runs: one at a time, on all threads.
+_detecting = threading.Lock()
+
+
 def _detect(page: Image.Image, threads: int) -> _Found:
     session = _cached(("det", threads), lambda: _session("det.onnx", threads))
     k = min(1.0, _DETECT / max(page.size))
     w, h = (max(32, round(v * k / 32) * 32) for v in page.size)
-    a = np.asarray(page.resize((w, h), Image.Resampling.BILINEAR, reducing_gap=2.0), np.float32) * (1 / 255)
-    x = ((a[None] - _MEAN) / _STD)[None]
-    chance = session.run(None, {"x": x})[0][0, 0]
+    with _detecting:
+        a = np.asarray(page.resize((w, h), Image.Resampling.BILINEAR, reducing_gap=2.0), np.float32) * (1 / 255)
+        chance = session.run(None, {"x": ((a[None] - _MEAN) / _STD)[None]})[0][0, 0]
     return _runs(chance, page.width / w, page.height / h)
 
 
@@ -505,6 +525,9 @@ class _Page:
                 reader = _reader(name)
                 lines = [self.line(k) for k in sample]
                 got = [reader(l.transpose(Image.Transpose.ROTATE_180) if turn else l) for l in lines]
+                # The other script's model also reads Latin: it must find its own.
+                if name in _models.RIGHT_TO_LEFT and not _mostly_arabic("".join(t for t, _ in got)):
+                    continue
                 if score(got) > best[0] + 0.08:
                     best = (score(got), name, turn)
         _, name, turn = best
@@ -530,7 +553,7 @@ class _Page:
             text = " ".join(text.split())
             if not text or sure < _SURE:
                 continue
-            if self.reader in _models.RIGHT_TO_LEFT:
+            if self.reader in _models.RIGHT_TO_LEFT and any(map(_arabic, text)):
                 text = _logical(text)
             line = Line(x0 * s, y0 * s, x1 * s, y1 * s, text)
             cx, cy = (line.x0 + line.x1) / 2, (line.y0 + line.y1) / 2
@@ -538,6 +561,15 @@ class _Page:
                 continue
             out.append(line)
         return out
+
+
+def _arabic(c: str) -> bool:
+    return "\u0600" <= c <= "\u06ff" or "\u0750" <= c <= "\u077f" or "\ufb50" <= c <= "\ufdff" or "\ufe70" <= c <= "\ufefc"
+
+
+def _mostly_arabic(text: str) -> bool:
+    letters = [c for c in text if c.isalpha()]
+    return 2 * sum(map(_arabic, letters)) > len(letters) > 0
 
 
 def _logical(text: str) -> str:
@@ -620,10 +652,11 @@ def _gutter(lines: List[Line]) -> Optional[float]:
 
 
 def _prose(side: List[Line]) -> bool:
-    n = sorted(len(l.text) for l in side)
-    w = sorted(l.x1 - l.x0 for l in side)
+    """Running text: enough lines that fill the column, among whatever tables
+    and figures it also holds."""
     across = max(l.x1 for l in side) - min(l.x0 for l in side)
-    return n[len(n) // 2] >= 18 and w[len(w) // 2] >= 0.5 * across
+    long = sum(l.x1 - l.x0 >= 0.6 * across and len(l.text) >= 18 for l in side)
+    return long >= 5 and 4 * long >= len(side)
 
 
 def _rows(lines: List[Line], rtl: bool) -> List[Line]:
@@ -669,9 +702,27 @@ def read(data: bytes, threads: int = 0) -> Tuple[str, List[int]]:
         plans = _plans(scan.plan(threads))
         if not plans:
             return "", []
-        return _read(scan, plans, threads or min(os.cpu_count() or 1, 8))
+        return _read(scan, plans, threads or _cores())
     finally:
         scan.close()
+        _give_back()
+
+
+def _cores() -> int:
+    """The threads that pay: real cores, at most eight."""
+    try:
+        n = len(os.sched_getaffinity(0))
+    except AttributeError:
+        n = os.cpu_count() or 1
+    return max(1, min(n if n <= 4 else n // 2, 8))
+
+
+def _give_back() -> None:
+    """Hands freed memory back to the system (glibc keeps it for itself)."""
+    try:
+        ctypes.CDLL(None).malloc_trim(0)
+    except (OSError, AttributeError, TypeError):  # not glibc
+        pass
 
 
 def _read(scan: _Scan, plans: List[_Plan], threads: int) -> Tuple[str, List[int]]:
@@ -691,9 +742,7 @@ def _read(scan: _Scan, plans: List[_Plan], threads: int) -> Tuple[str, List[int]
         step = max(1, threads)
         for start in range(0, len(plans), step):
             pages = [_Page(p) for p in plans[start : start + step]]
-            # A page alone gets all the threads for its detector.
-            alone = threads if len(pages) == 1 else 1
-            fine = list(pool.map(lambda p: safely(p.prepare, scan, alone), pages))
+            fine = list(pool.map(lambda p: safely(p.prepare, scan, threads), pages))
             pages = [p for p, ok in zip(pages, fine) if ok and p.image is not None]
             # The lines of all of them are shared out among the threads.
             work = [(p, k) for p in pages for k in range(len(p.boxes))]
