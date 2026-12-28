@@ -4,6 +4,7 @@
   markdown.py score TRUTH OUT...            scores of one or more runs
   markdown.py page PDFS DOC N OUTDIR        picture of page N and what we give for it, to look at
   markdown.py time TOOL PDFS SPLIT          seconds and pages over a split of PDFS/index.tsv
+  markdown.py pmc DIR N SEED                headings and paragraphs against the XML of PMC articles (one per folder)
 
 TOOL is ours, pymupdf4llm or markitdown (the last two only for comparison).
 
@@ -355,6 +356,110 @@ def timing(tool, pdfs, split):
     print(f"{tool} {split}: {pages} pages in {total:.2f} s ({pages / max(total, 1e-9):.0f} pages/s), {failed} failed")
 
 
+def article(xml):
+    """Headings and paragraphs of the body of a JATS article, and every title
+    it has anywhere (to tell a false heading)."""
+    import xml.etree.ElementTree as E
+
+    t = open(xml, encoding="utf8", errors="ignore").read()
+    t = re.sub(r"<!DOCTYPE[^>]*(\[[^\]]*\])?[^>]*>", "", t, count=1)
+    t = re.sub(r"&(?!#|amp;|lt;|gt;|quot;|apos;)\w+;", " ", t)
+    root = E.fromstring(t.encode())
+    body = root.find("body")
+    heads, paras = [], []
+    titles = ["".join(e.itertext()) for e in root.iter() if e.tag in ("title", "article-title", "subtitle")]
+    titles += ["abstract", "references", "acknowledgements", "acknowledgments", "keywords", "introduction", "footnotes"]
+    if body is None:
+        return heads, paras, titles
+    skip = {"table-wrap", "fig", "disp-formula", "supplementary-material", "boxed-text", "fn", "table"}
+
+    def text(e):
+        return (e.text or "") + "".join(("" if c.tag in skip else text(c)) + (c.tail or "") for c in e)
+
+    def walk(e, depth):
+        for c in e:
+            if c.tag in skip:
+                continue
+            if c.tag == "title" and e.tag == "sec":
+                heads.append((depth, text(c)))
+            elif c.tag == "p":
+                paras.append(text(c))
+                walk(c, depth)
+            else:
+                walk(c, depth + (c.tag == "sec"))
+
+    walk(body, 0)
+    return heads, paras, titles
+
+
+def pmc_one(folder):
+    import glob
+
+    import fast_pdf_extractor as f
+
+    xml, pdf = glob.glob(folder + "/*.nxml") + glob.glob(folder + "/*.xml"), glob.glob(folder + "/*.pdf")
+    c = collections.Counter()
+    if not xml or not pdf:
+        return c
+    try:
+        heads, paras, titles = article(xml[0])
+        blocks = json.loads(f._read(open(pdf[0], "rb").read(), f._BLOCKS, 0)[0])["blocks"]
+    except Exception:
+        return c
+    have = [b for b in blocks if b["kind"] in ("heading", "title")]
+    body = [norm(b["text"]) for b in blocks if b["kind"] in ("paragraph", "list_item")]
+    used, matched = set(), []
+    for depth, h in heads:
+        for k, b in enumerate(have):
+            if k not in used and (same(h, b["text"]) or same(h, re.sub(r"^[\d.]+\s*", "", b["text"]))):
+                used.add(k)
+                matched.append((depth, b["level"]))
+                break
+    c["h_want"] = len(heads)
+    plain = {norm(t) for t in titles} | {norm(re.sub(r"^[\d.]+\s*", "", t)) for t in titles}
+    for b in have:
+        if b["kind"] == "heading":
+            c["h_have"] += 1
+            t = norm(b["text"])
+            c["h_right"] += t in plain or norm(re.sub(r"^[\d.]+\s*", "", b["text"])) in plain
+    c["h_hit"] = len(matched)
+    for i, a in enumerate(matched):
+        for b in matched[i + 1:]:
+            c["level_all"] += 1
+            c["level_ok"] += (a[0] > b[0]) - (a[0] < b[0]) == (a[1] > b[1]) - (a[1] < b[1])
+    stream = "".join(body)
+    places = []
+    for p in paras:
+        n = norm(p)
+        if len(n) < 60:
+            continue
+        c["p_want"] += 1
+        hit = next((b for b in body if b.startswith(n[:30])), None)
+        c["p_start"] += hit is not None
+        c["p_whole"] += hit is not None and n[-30:] in hit and len(hit) < len(n) * 1.15 + 20
+        at = stream.find(n[:30])
+        c["p_found"] += at >= 0
+        if at >= 0:
+            places.append(at)
+    for a, b in zip(places, places[1:]):
+        c["o_all"] += 1
+        c["o_ok"] += a < b
+    c["files"] = 1
+    return c
+
+
+def pmc(root, n, seed):
+    import random
+
+    folders = sorted(os.path.join(root, x) for x in os.listdir(root))
+    random.Random(int(seed)).shuffle(folders)
+    c = collections.Counter()
+    for folder in folders[:int(n)]:
+        c += pmc_one(folder)
+    pct = lambda a, b: 100 * c[a] / max(1, c[b])
+    print(f"{c['files']} articles: headings found {pct('h_hit', 'h_want'):.1f}% (right {pct('h_right', 'h_have'):.1f}%)  level order {pct('level_ok', 'level_all'):.1f}%  paragraphs start {pct('p_start', 'p_want'):.1f}%  whole {pct('p_whole', 'p_want'):.1f}%  text {pct('p_found', 'p_want'):.1f}%  order {pct('o_ok', 'o_all'):.1f}%")
+
+
 if __name__ == "__main__":
     what, a = sys.argv[1], [x for x in sys.argv[2:] if x != "-v"]
     if what == "run":
@@ -365,5 +470,7 @@ if __name__ == "__main__":
         show(a[0], a[1], int(a[2]), a[3])
     elif what == "time":
         timing(*a)
+    elif what == "pmc":
+        pmc(*a)
     else:
         sys.exit(__doc__)

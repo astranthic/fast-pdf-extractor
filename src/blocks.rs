@@ -606,18 +606,26 @@ fn heading(l: &Line, column: (f32, f32), above: f32, next: Option<&Line>, stats:
     let small = l.size < 0.93 * stats.body;
     // Some journals set them small, in bold capitals.
     let capitals = bold && upper && centered && ratio >= 0.88;
-    if text::caption(t) || small && !(apart && short && (capitals || l.size >= 0.95 * under && (centered && (upper || bold) || bold && t.starts_with('§')))) {
+    // A heading in bold over two or three lines.
+    let long = bold && apart && !sentence && ratio >= 0.85 && l.words.len() > 3 && next.is_some_and(|n| n.style & BOLD != 0 && n.y > l.y && n.y - l.y < 1.6 * l.size && (n.size - l.size).abs() < 0.3);
+    if long && !text::caption(t) {
+        return 1;
+    }
+    // In the same size, but another face, with room above: "Statistical analysis".
+    let faced = apart && !sentence && ratio >= 0.93 && l.words.len() <= 9 && l.x1 - l.x0 < 0.7 * width && t.starts_with(char::is_uppercase) && !t.ends_with([',', '?', '!'])
+        && l.x0 < column.0 + 1.5 * l.size && next.is_some_and(|n| n.face != l.face && n.y > l.y && n.y - l.y < 2.0 * stats.leading && n.x1 - n.x0 > 0.85 * width && n.text.starts_with(|c: char| !c.is_lowercase()));
+    // Or in bold, small but with room above and plain text below.
+    let labelled = bold && ratio >= 0.78 && !sentence && next.is_some_and(|n| n.style & BOLD == 0) || bold && upper && ratio >= 0.78;
+    if text::caption(t) || small && !(apart && short && (capitals || labelled || l.size >= 0.95 * under && (centered && (upper || bold) || bold && t.starts_with('§')))) {
         return 0;
     }
     let italic = l.style & ITALIC != 0;
     // A few words in italics on their own, with upright text below.
-    let subhead = italic && apart && l.words.len() <= 7 && l.x1 - l.x0 < 0.6 * width && t.starts_with(char::is_uppercase) && !t.ends_with(['.', ':', ',', ';', '?']) && next.is_some_and(|n| n.style & ITALIC == 0 && n.y - l.y < 3.0 * stats.leading);
+    let subhead = italic && apart && l.words.len() <= 14 && l.x1 - l.x0 < 0.95 * width && t.starts_with(char::is_uppercase) && !t.ends_with(['.', ':', ',', ';', '?']) && next.is_some_and(|n| n.style & ITALIC == 0 && n.y - l.y < 3.0 * stats.leading && (n.x1 - n.x0 > 0.8 * width || l.x1 - l.x0 < 0.6 * width));
     // A section number with a heading in italics, small letters and all.
     let first_part = text::numbering(first).is_some_and(|n| n >= 2);
-    // Capitals in bold over two lines.
-    let long = upper && bold && apart && !sentence && next.is_some_and(|n| n.style & BOLD != 0 && !n.text.chars().any(char::is_lowercase) && n.x1 - n.x0 < 0.8 * width && n.y - l.y < 1.6 * l.size);
     let looks = first_part && italic && apart && !sentence && l.words.len() <= 14
-        || long
+        || faced
         || bold && (short || (numbered || ratio > 1.08 || t.starts_with('§')) && apart && l.x1 - l.x0 < 0.97 * width) && (apart || numbered || upper || ratio > 1.05) && !sentence
         || upper && short && apart && (centered || numbered) && !sentence
         || numbered && apart && short && !sentence && (ratio > 1.05 || italic)
@@ -634,10 +642,15 @@ fn running(s: &Sheet) -> Vec<bool> {
         let goes_on = s.lines.get(k).is_some_and(|b| {
             let a = &s.lines[k - 1];
             let caps = |l: &Line| !l.text.chars().any(char::is_lowercase) && l.text.chars().any(char::is_uppercase);
-            a.table == 0 && b.table == 0 && a.region == b.region && (a.size - b.size).abs() < 0.04 * a.size + 0.3 && a.style & BOLD == b.style & BOLD && caps(a) == caps(b) && b.y - a.y < 1.7 * a.size && b.y > a.y
+            a.table == 0 && b.table == 0 && a.region == b.region && (a.size - b.size).abs() < 0.04 * a.size + 0.3 && a.style & (BOLD | ITALIC) == b.style & (BOLD | ITALIC) && caps(a) == caps(b) && b.y - a.y < 1.7 * a.size && b.y > a.y
         });
         if !goes_on {
-            let run = &s.lines[from..k];
+            let mut run = &s.lines[from..k];
+            // The first of them may be a heading in another face.
+            if run.len() > 1 && run[0].face != run[1].face && run[0].x1 - run[0].x0 < 0.7 * (run[1].x1 - run[1].x0) {
+                run = &run[1..];
+                from += 1;
+            }
             let wide = run.iter().fold(0f32, |m, l| m.max(l.x1 - l.x0));
             if run.len() >= 4 && run.iter().filter(|l| l.x1 - l.x0 > 0.8 * wide).count() >= 3 {
                 out[from..k].fill(true);
@@ -764,6 +777,9 @@ fn assemble(l: &Layout, sheets: Vec<Sheet>, stats: &Stats) -> Vec<Draft> {
             }
             if top == Some(k) {
                 level = 2;
+            } else if slides && outlined == 0 {
+                // What else is large on a slide belongs to its drawing.
+                level = 0;
             }
             // Untagged as a heading in a file whose tags know headings.
             if level == 1 && stats.tags && line.role == 0 && line.size < 1.05 * stats.body && line.style & BOLD == 0 {
@@ -1006,6 +1022,25 @@ fn stitch(all: Vec<Draft>, stats: &Stats, vocabulary: &Vocabulary) -> Vec<Draft>
     out
 }
 
+/// What stands between the title and the abstract or the first section, on the
+/// same page: authors and where they work, however they are set.
+fn bylines(all: &mut [Draft], title: usize) {
+    let page = all[title].b.page;
+    let end = all[title + 1..].iter().take(60).position(|d| {
+        let t = d.b.text.trim();
+        let first = t.split_whitespace().next().unwrap_or("");
+        let low = plain(first);
+        let opens = matches!(low.as_str(), "abstract" | "summary" | "introduction" | "keywords" | "contents" | "background") || low.starts_with("abstract");
+        d.b.page != page || opens || text::numbering(first).is_some() || d.b.kind == Kind::Paragraph && t.len() > 250
+    });
+    // Only if it is found: else this is not the head of an article.
+    let Some(end) = end else { return };
+    if all[title + 1 + end].b.page != page {
+        return;
+    }
+    all[title + 1..title + 1 + end].iter_mut().filter(|d| d.b.kind == Kind::Heading && d.outline == 0).for_each(|d| d.b.kind = Kind::Paragraph);
+}
+
 /// Which heading is the title, and how deep the others are.
 fn levels(all: &mut [Draft], stats: &Stats, heights: &[f32]) {
     // The title: the largest text in the upper part of the first page.
@@ -1025,6 +1060,7 @@ fn levels(all: &mut [Draft], stats: &Stats, heights: &[f32]) {
         for d in all.iter_mut().filter(|d| d.b.kind == Kind::Heading && d.b.page == first && d.size > size) {
             d.weak = false;
         }
+        bylines(all, k);
     }
     // Style of a heading: size in half points, bold, capitals.
     let style = |d: &Draft| ((d.size * 2.0).round() as i32, d.style & BOLD, !d.b.text.chars().any(char::is_lowercase));
@@ -1045,10 +1081,19 @@ fn levels(all: &mut [Draft], stats: &Stats, heights: &[f32]) {
     }
     let mut keys: Vec<(i32, u8, bool)> = styles.keys().copied().collect();
     keys.sort_by(|a, b| b.0.cmp(&a.0).then(b.1.cmp(&a.1)).then(b.2.cmp(&a.2)));
+    let mut count: HashMap<(i32, u8, bool), usize> = HashMap::new();
+    all.iter().filter(|d| d.b.kind == Kind::Heading).for_each(|d| *count.entry(style(d)).or_default() += 1);
+    // Sizes of a cover or a chart are met once or twice: they take the level
+    // where they stand and leave the ones below as they are.
+    let often = (count.values().sum::<usize>() / 40).clamp(1, 3);
     let mut level_of: HashMap<(i32, u8, bool), u8> = HashMap::new();
     let (mut level, mut size) = (0u8, i32::MAX);
     for k in keys {
         let known = &mut styles.get_mut(&k).map(std::mem::take).unwrap_or_default();
+        if known.is_empty() && count.get(&k).is_some_and(|&n| n < often) {
+            level_of.insert(k, level.max(1).min(6));
+            continue;
+        }
         known.sort_unstable();
         level = match known.get(known.len() / 2) {
             Some(&l) => l.max(level),

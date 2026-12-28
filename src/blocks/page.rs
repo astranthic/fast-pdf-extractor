@@ -21,6 +21,8 @@ pub struct Word {
     pub y: f32,
     pub size: f32,
     pub style: u8,
+    /// Its font, an index into `Layout::fonts`.
+    pub face: u16,
     /// Index into `Sheet::links`, from 1; 0 is none.
     pub link: u32,
     /// The characters of the page it was made of.
@@ -40,6 +42,8 @@ pub struct Line {
     pub size: f32,
     /// What holds for most of its characters.
     pub style: u8,
+    /// The font of its longest word.
+    pub face: u16,
     pub words: Vec<Word>,
     pub text: String,
     /// Where each word starts in `text`.
@@ -139,7 +143,7 @@ fn words(chars: &[Char], styles: &[u8]) -> Vec<Word> {
                 w.x1 = w.x1.max(c.x1);
                 w.to = k as u32 + 1;
                 if c.size > w.size {
-                    (w.size, w.y, w.style) = (c.size, c.y, style);
+                    (w.size, w.y, w.style, w.face) = (c.size, c.y, style, c.font);
                 }
             }
             _ => out.push(Word {
@@ -149,6 +153,7 @@ fn words(chars: &[Char], styles: &[u8]) -> Vec<Word> {
                 y: c.y,
                 size: c.size,
                 style,
+                face: c.font,
                 link: 0,
                 from: k as u32,
                 to: k as u32 + 1,
@@ -407,6 +412,7 @@ fn make_line(mut words: Vec<Word>, chars: &[Char]) -> Line {
         _ => Some(w),
     });
     let (y, size) = big.map_or((0.0, 10.0), |w| (w.y, w.size));
+    let face = words.iter().max_by_key(|w| w.text.len()).map_or(0, |w| w.face);
     let x0 = words.iter().fold(f32::MAX, |m, w| m.min(w.x0));
     let x1 = words.iter().fold(f32::MIN, |m, w| m.max(w.x1));
     let (mut all, mut counts) = (0, [0usize; 3]);
@@ -420,7 +426,7 @@ fn make_line(mut words: Vec<Word>, chars: &[Char]) -> Line {
     // Signs in a bold heading are often not bold.
     let style = (0..3).filter(|&k| counts[k] * 10 >= all * if k == 0 { 7 } else { 8 }).fold(0, |s, k| s | 1 << k);
     let rtl = words.iter().any(|w| w.text.chars().any(crate::interp::is_right));
-    let mut line = Line { x0, x1, y, size, style, rtl, ..Line::default() };
+    let mut line = Line { x0, x1, y, size, style, face, rtl, ..Line::default() };
     if rtl {
         // Letters are in the order of drawing: put them where they are read.
         let mut order: Vec<usize> = (0..words.len()).collect();
