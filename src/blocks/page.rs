@@ -1,0 +1,565 @@
+//! One page: words, lines of print, columns and the order they are read in.
+
+use crate::layout::{Char, FontInfo, Gap, Layout, Page};
+use crate::table::Table;
+
+pub const BOLD: u8 = 1;
+pub const ITALIC: u8 = 2;
+pub const MONO: u8 = 4;
+
+/// Lines beyond this on one page are not ordered any further.
+const LINES: usize = 20_000;
+
+#[derive(Clone, Debug)]
+pub struct Word {
+    pub text: String,
+    pub x0: f32,
+    pub x1: f32,
+    pub y: f32,
+    pub size: f32,
+    pub style: u8,
+    /// Index into `Sheet::links`, from 1; 0 is none.
+    pub link: u32,
+    /// The characters of the page it was made of.
+    from: u32,
+    to: u32,
+    /// A blank stands before it.
+    pub spaced: bool,
+    mcid: i32,
+}
+
+/// Words on one baseline in one column.
+#[derive(Clone, Debug, Default)]
+pub struct Line {
+    pub x0: f32,
+    pub x1: f32,
+    pub y: f32,
+    pub size: f32,
+    /// What holds for most of its characters.
+    pub style: u8,
+    pub words: Vec<Word>,
+    pub text: String,
+    /// Where each word starts in `text`.
+    pub starts: Vec<u32>,
+    pub region: u32,
+    pub rtl: bool,
+    /// Role in the structure tree of a tagged file.
+    pub role: u8,
+    /// Not a line but a table, from 1 in `Sheet::tables`.
+    pub table: u32,
+}
+
+/// Roles that matter here.
+pub const H1: u8 = 1; // .. H6 = 6
+pub const HEADING: u8 = 7;
+pub const TITLE: u8 = 8;
+pub const CAPTION: u8 = 9;
+pub const NOTE: u8 = 10;
+
+fn role(name: &str) -> u8 {
+    match name {
+        "H1" => H1,
+        "H2" => 2,
+        "H3" => 3,
+        "H4" => 4,
+        "H5" => 5,
+        "H6" => 6,
+        "H" => HEADING,
+        "Title" => TITLE,
+        "Caption" => CAPTION,
+        "Note" | "FENote" => NOTE,
+        _ => 0,
+    }
+}
+
+/// A part of the page read from top to bottom: where its text starts and ends.
+#[derive(Clone, Copy, Debug)]
+pub struct Region {
+    pub x0: f32,
+    pub x1: f32,
+}
+
+#[derive(Default)]
+pub struct Sheet {
+    pub width: f32,
+    pub height: f32,
+    /// In reading order.
+    pub lines: Vec<Line>,
+    pub regions: Vec<Region>,
+    pub links: Vec<String>,
+    /// Short rules near the bottom left of a column: footnotes follow.
+    pub feet: Vec<[f32; 3]>,
+    pub tables: Vec<Table>,
+    /// The angle the page was read turned by, and its size before.
+    pub turn: Option<(i16, f32, f32)>,
+}
+
+/// Is this word a part of the table in that box?
+fn within(w: &Word, b: &[f32; 4]) -> bool {
+    let x = (w.x0 + w.x1) / 2.0;
+    w.y > b[1] && w.y <= b[3] + 0.2 * w.size && x > b[0] - 2.0 && x < b[2] + 2.0
+}
+
+fn style_of(f: &FontInfo) -> u8 {
+    let low = |w: &[&str]| w.iter().any(|w| f.name.as_bytes().windows(w.len()).any(|x| x.eq_ignore_ascii_case(w.as_bytes())));
+    let mono = low(&["mono", "courier", "consol", "typewriter", "cmtt", "menlo", "inconsolata", "sourcecode", "lucidatype", "sftt", "lmtt"]);
+    // TeX and the free Times clones say it in their own way.
+    let bold = f.bold || low(&["-medi", "cmbx", "cmssbx", "sfbx", "cmb10"]) || f.name.ends_with("-B");
+    let italic = f.italic || low(&["ital", "cmti", "sfti"]);
+    (bold as u8 * BOLD) | (italic as u8 * ITALIC) | (mono || f.fixed && !f.serif && low(&["code", "tt"])) as u8 * MONO
+}
+
+pub fn styles(l: &Layout) -> Vec<u8> {
+    l.fonts.iter().map(style_of).collect()
+}
+
+/// Characters drawn one after the other without a gap.
+fn words(chars: &[Char], styles: &[u8]) -> Vec<Word> {
+    let mut out: Vec<Word> = Vec::with_capacity(chars.len() / 5 + 1);
+    let mut last_y = f32::NAN;
+    let mut blank = false;
+    let mut open = false;
+    for (k, c) in chars.iter().enumerate() {
+        if c.hidden || c.angle.abs() > 10 || c.ch == '\0' || c.ch.is_control() {
+            open = false;
+            continue;
+        }
+        if c.ch.is_whitespace() {
+            (blank, open) = (true, false);
+            continue;
+        }
+        let style = styles.get(c.font as usize).copied().unwrap_or(0) | if c.fake_bold { BOLD } else { 0 };
+        match out.last_mut() {
+            // Scripts belong to the word they are attached to.
+            Some(w) if open && c.gap == Gap::None && c.x0 > w.x0 - 0.5 * c.size && c.x0 < w.x1 + 0.5 * c.size.max(w.size) && c.x0 > w.x1 - 1.5 * c.size && (c.y - last_y).abs() < 0.6 * c.size.max(w.size) => {
+                w.text.push(c.ch);
+                w.x1 = w.x1.max(c.x1);
+                w.to = k as u32 + 1;
+                if c.size > w.size {
+                    (w.size, w.y, w.style) = (c.size, c.y, style);
+                }
+            }
+            _ => out.push(Word {
+                text: c.ch.to_string(),
+                x0: c.x0.min(c.x1),
+                x1: c.x1.max(c.x0),
+                y: c.y,
+                size: c.size,
+                style,
+                link: 0,
+                from: k as u32,
+                to: k as u32 + 1,
+                spaced: blank || c.gap == Gap::Space,
+                mcid: c.mcid,
+            }),
+        }
+        (last_y, blank, open) = (c.y, false, true);
+    }
+    out.retain(|w| w.x0.is_finite() && w.x1.is_finite() && w.y.is_finite() && w.size.is_finite() && w.size > 0.0);
+    out
+}
+
+/// Words on one baseline (give or take a script), top to bottom, left to right.
+fn rows(mut w: Vec<Word>) -> Vec<Vec<Word>> {
+    w.sort_by(|a, b| b.size.total_cmp(&a.size).then(a.y.total_cmp(&b.y)));
+    // (baseline, size, words), kept sorted by baseline.
+    let mut lines: Vec<(f32, f32, Vec<Word>)> = Vec::new();
+    for w in w {
+        let at = lines.partition_point(|l| l.0 < w.y);
+        let mut best: Option<(f32, usize)> = None;
+        for k in at.saturating_sub(3)..(at + 3).min(lines.len()) {
+            let l = &lines[k];
+            let reach = if w.size < 0.85 * l.1 { 0.55 } else { 0.3 };
+            let d = (w.y - l.0).abs();
+            if d < reach * l.1 && best.map_or(true, |b| d < b.0) {
+                best = Some((d, k));
+            }
+        }
+        match best {
+            Some((_, k)) => lines[k].2.push(w),
+            None if lines.len() < LINES => lines.insert(at, (w.y, w.size, vec![w])),
+            None => {}
+        }
+    }
+    lines
+        .into_iter()
+        .map(|(_, _, mut w)| {
+            w.sort_by(|a, b| a.x0.total_cmp(&b.x0));
+            w
+        })
+        .collect()
+}
+
+/// A strip of white between two columns of text.
+#[derive(Clone, Copy, Debug)]
+pub struct Gutter {
+    x0: f32,
+    x1: f32,
+    top: f32,
+    bottom: f32,
+    /// Rows with text on the left and on the right.
+    left: u32,
+    right: u32,
+    /// Those of them where that text is a long piece of a line.
+    long_left: u32,
+    long_right: u32,
+    group: u32,
+}
+
+impl Gutter {
+    fn mid(&self) -> f32 {
+        (self.x0 + self.x1) / 2.0
+    }
+
+    fn count(&mut self, row: &[Word], size: f32) {
+        let mid = self.mid();
+        let k = row.partition_point(|w| w.x0 < mid);
+        for (side, part) in [(false, &row[..k]), (true, &row[k..])] {
+            let (Some(a), Some(b)) = (part.first(), part.last()) else { continue };
+            let chars: usize = part.iter().take(8).map(|w| w.text.len()).sum();
+            let long = b.x1 - a.x0 > 9.0 * size && (part.len() >= 4 || chars >= 30);
+            if side {
+                self.right += 1;
+                self.long_right += long as u32;
+            } else {
+                self.left += 1;
+                self.long_left += long as u32;
+            }
+        }
+    }
+}
+
+/// The part of [a, b] that no word of the row covers, if it is wide enough.
+fn free(row: &[Word], a: f32, b: f32, least: f32) -> Option<(f32, f32)> {
+    let (mut a, mut b) = (a, b);
+    // Words are sorted by their left edge; few overlap.
+    let k = row.partition_point(|w| w.x0 < a);
+    for w in &row[k.saturating_sub(3)..] {
+        if w.x0 >= b {
+            break;
+        }
+        if w.x1 <= a {
+            continue;
+        }
+        // Keep the wider side.
+        if w.x0 - a >= b - w.x1 {
+            b = w.x0;
+        } else {
+            a = w.x1;
+        }
+        if b - a < least {
+            return None;
+        }
+    }
+    (b - a >= least).then_some((a, b))
+}
+
+fn gutters(rows: &[Vec<Word>], size: f32) -> Vec<Gutter> {
+    let least = 0.65 * size;
+    let left = rows.iter().filter_map(|r| r.first()).map(|w| w.x0).fold(f32::MAX, f32::min);
+    let right = rows.iter().filter_map(|r| r.last()).map(|w| w.x1).fold(f32::MIN, f32::max);
+    let width = right - left;
+    if !(width > 20.0 * size) || rows.len() < 4 {
+        return Vec::new();
+    }
+    let (from, to) = (left + 0.12 * width, right - 0.12 * width);
+    let mut open: Vec<Gutter> = Vec::new();
+    let mut done: Vec<Gutter> = Vec::new();
+    // Each row is compared with each open strip, and strips look back once.
+    let mut back = 40 * rows.len() + 4000;
+    for (i, row) in rows.iter().enumerate() {
+        let y = row.first().map_or(0.0, |w| w.y);
+        open.retain_mut(|g| match free(row, g.x0, g.x1, least) {
+            Some((a, b)) => {
+                (g.x0, g.x1, g.bottom) = (a, b, y);
+                g.count(row, size);
+                true
+            }
+            None => {
+                done.push(*g);
+                false
+            }
+        });
+        let mut end = f32::MIN;
+        for w in row {
+            let (a, b) = (end.max(from), w.x0.min(to));
+            if end > f32::MIN && b - a >= least && open.len() < 24 && !open.iter().any(|g| g.x0.max(a) + least <= g.x1.min(b)) {
+                let mut g = Gutter { x0: a, x1: b, top: y, bottom: y, left: 0, right: 0, long_left: 0, long_right: 0, group: 0 };
+                g.count(row, size);
+                // Columns may start higher on one side.
+                for up in rows[..i].iter().rev() {
+                    if back == 0 {
+                        break;
+                    }
+                    back -= 1;
+                    let Some((a, b)) = free(up, g.x0, g.x1, least) else { break };
+                    (g.x0, g.x1, g.top) = (a, b, up.first().map_or(g.top, |w| w.y));
+                    g.count(up, size);
+                }
+                open.push(g);
+            }
+            end = end.max(w.x1);
+        }
+    }
+    done.append(&mut open);
+    // Strips at one place, cut apart by a heading or a figure, count together.
+    done.retain(|g| g.left + g.right > 0);
+    done.sort_by(|a, b| a.x0.total_cmp(&b.x0));
+    done.truncate(2000);
+    let mut sums: Vec<[u32; 4]> = Vec::new();
+    let mut end = f32::MIN;
+    let mut start = f32::MIN;
+    for g in &mut done {
+        if g.mid() > end || g.mid() - start > 3.0 * size {
+            sums.push([0; 4]);
+            (start, end) = (g.mid(), g.x1);
+        }
+        g.group = sums.len() as u32 - 1;
+        let s = &mut sums[g.group as usize];
+        // Strips that look at the same rows again say nothing new.
+        *s = [s[0].max(g.left), s[1].max(g.right), s[2].max(g.long_left), s[3].max(g.long_right)];
+        end = end.max(g.x1);
+    }
+    done.retain(|g| {
+        let [l, r, ll, lr] = sums[g.group as usize];
+        l >= 3 && r >= 3 && ll >= 3 && lr >= 3 && 2 * ll >= l && 2 * lr >= r
+    });
+    done
+}
+
+fn make_line(mut words: Vec<Word>, chars: &[Char]) -> Line {
+    let big = words.iter().fold(None::<&Word>, |m, w| match m {
+        Some(m) if m.size * m.text.len() as f32 >= w.size * w.text.len() as f32 => Some(m),
+        _ => Some(w),
+    });
+    let (y, size) = big.map_or((0.0, 10.0), |w| (w.y, w.size));
+    let x0 = words.iter().fold(f32::MAX, |m, w| m.min(w.x0));
+    let x1 = words.iter().fold(f32::MIN, |m, w| m.max(w.x1));
+    let (mut all, mut counts) = (0, [0usize; 3]);
+    for w in &words {
+        let n = w.text.len();
+        all += n;
+        for (k, c) in counts.iter_mut().enumerate() {
+            *c += if w.style >> k & 1 == 1 { n } else { 0 };
+        }
+    }
+    let style = (0..3).filter(|&k| counts[k] * 10 >= all * 8).fold(0, |s, k| s | 1 << k);
+    let rtl = words.iter().any(|w| w.text.chars().any(crate::interp::is_right));
+    let mut line = Line { x0, x1, y, size, style, rtl, ..Line::default() };
+    if rtl {
+        // Letters are in the order of drawing: put them where they are read.
+        let mut order: Vec<usize> = (0..words.len()).collect();
+        order.sort_by_key(|&k| words[k].from);
+        let mine: Vec<Char> = order.iter().flat_map(|&k| &chars[words[k].from as usize..words[k].to as usize]).filter(|c| !c.hidden && c.angle.abs() <= 10).copied().collect();
+        if let Some(t) = crate::interp::rtl::compose(&mine) {
+            line.text = t.split_whitespace().collect::<Vec<_>>().join(" ");
+            let w = Word { text: line.text.clone(), x0, x1, ..words.swap_remove(0) };
+            line.starts = vec![0];
+            line.words = vec![w];
+            return line;
+        }
+    }
+    let mut end = f32::MIN;
+    for w in &words {
+        if !line.text.is_empty() && (w.spaced && w.x0 - end > 0.02 * w.size || w.x0 - end > 0.15 * w.size) {
+            line.text.push(' ');
+        }
+        line.starts.push(line.text.len() as u32);
+        line.text.push_str(&w.text);
+        end = w.x1;
+    }
+    line.words = words;
+    line
+}
+
+/// Lines in reading order: left column before right one, with what goes across
+/// both in its place.
+fn order(mut lines: Vec<Line>, gutters: &[Gutter], right_first: bool, depth: usize, out: &mut Vec<Line>, regions: &mut Vec<Region>) {
+    let best = if depth < 12 && lines.len() > 1 {
+        gutters
+            .iter()
+            .filter(|g| {
+                let mid = g.mid();
+                let near = |l: &&Line| l.y >= g.top - 0.5 * l.size && l.y <= g.bottom + 0.5 * l.size;
+                lines.iter().filter(near).any(|l| l.x1 <= mid) && lines.iter().filter(near).any(|l| l.x0 >= mid)
+            })
+            .max_by_key(|g| g.long_left + g.long_right)
+    } else {
+        None
+    };
+    let Some(g) = best else {
+        lines.sort_by(|a, b| a.y.total_cmp(&b.y).then(a.x0.total_cmp(&b.x0)));
+        if lines.is_empty() {
+            return;
+        }
+        let mut a: Vec<f32> = lines.iter().map(|l| l.x0).collect();
+        let mut b: Vec<f32> = lines.iter().map(|l| l.x1).collect();
+        a.sort_by(f32::total_cmp);
+        b.sort_by(f32::total_cmp);
+        let region = Region { x0: a[a.len() / 20], x1: b[b.len() - 1 - b.len() / 20] };
+        let id = regions.len() as u32;
+        regions.push(region);
+        out.extend(lines.into_iter().map(|l| Line { region: id, ..l }));
+        return;
+    };
+    let mid = g.mid();
+    let across = |l: &Line| l.x0 < mid && l.x1 > mid;
+    // From the last line across above the strip to the first one below it.
+    let above = lines.iter().filter(|l| across(l) && l.y < g.top + 0.3 * l.size).fold(f32::MIN, |m, l| m.max(l.y));
+    let below = lines.iter().filter(|l| across(l) && l.y > g.bottom - 0.3 * l.size && l.y > above).fold(f32::MAX, |m, l| m.min(l.y));
+    let n = lines.len();
+    let mut parts: [Vec<Line>; 4] = Default::default();
+    for l in lines {
+        let k = if l.y <= above {
+            0
+        } else if l.y >= below || across(&l) {
+            3
+        } else if (l.x0 >= mid) != right_first {
+            2
+        } else {
+            1
+        };
+        parts[k].push(l);
+    }
+    if parts.iter().any(|p| p.len() == n) {
+        // Nothing was told apart: no further with this strip.
+        let rest: Vec<Gutter> = gutters.iter().filter(|x| !std::ptr::eq(*x, g)).copied().collect();
+        let all = parts.into_iter().flatten().collect();
+        return order(all, &rest, right_first, depth + 1, out, regions);
+    }
+    for p in parts {
+        order(p, gutters, right_first, depth + 1, out, regions);
+    }
+}
+
+fn placed(w: &Word) -> crate::table::Placed<'_> {
+    (&w.text, w.x0, w.x1, w.y, w.size, w.spaced)
+}
+
+/// What stands for a table among the lines.
+fn piece(t: &Table, number: usize) -> Line {
+    let [x0, y0, x1, _] = t.bbox;
+    Line { x0, x1, y: y0 + 1.0, size: 1.0, table: number as u32, ..Line::default() }
+}
+
+/// Finds tables that only the places of the words show, column by column.
+fn aligned(sheet: &mut Sheet) {
+    let mut out: Vec<Line> = Vec::with_capacity(sheet.lines.len());
+    let mut lines = std::mem::take(&mut sheet.lines).into_iter().peekable();
+    while let Some(first) = lines.next() {
+        let plain = |l: &Line| l.table == 0 && !l.rtl && l.style & MONO == 0;
+        if !plain(&first) {
+            out.push(first);
+            continue;
+        }
+        let region = first.region;
+        let mut run = vec![first];
+        while let Some(l) = lines.next_if(|l| l.region == region && plain(l)) {
+            run.push(l);
+        }
+        let list: Vec<Vec<crate::table::Placed>> = run.iter().map(|l| l.words.iter().map(placed).collect()).collect();
+        let found = crate::table::aligned(&list);
+        drop(list);
+        let mut run = run.into_iter().enumerate();
+        for (from, to, t) in found {
+            out.extend(run.by_ref().take_while(|x| x.0 < from).map(|x| x.1));
+            // `take_while` has taken the first line of the table already.
+            run.by_ref().take(to - from - 1).for_each(drop);
+            out.push(Line { region, ..piece(&t, sheet.tables.len() + 1) });
+            sheet.tables.push(t);
+        }
+        out.extend(run.map(|x| x.1));
+    }
+    sheet.lines = out;
+}
+
+/// The size most characters of the page have.
+fn usual_size(w: &[Word]) -> f32 {
+    let mut v: Vec<(f32, usize)> = w.iter().map(|w| (w.size, w.text.len())).collect();
+    v.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let half = v.iter().map(|x| x.1).sum::<usize>() / 2;
+    let mut n = 0;
+    for (s, k) in v {
+        n += k;
+        if n >= half {
+            return s;
+        }
+    }
+    10.0
+}
+
+/// `under`: the captions of this document stand below their tables.
+pub fn sheet(p: &Page, styles: &[u8], roles: &std::collections::HashMap<(usize, i32), String>, number: usize, under: bool) -> Sheet {
+    // A page whose text runs upwards or downwards is read turned.
+    let turned = crate::table::turned(p);
+    let turn = turned.as_ref().map(|t| (t.1, p.width, p.height));
+    let p = turned.as_ref().map_or(p, |t| &t.0);
+    let mut sheet = Sheet { width: p.width, height: p.height, turn, ..Sheet::default() };
+    let mut w = words(&p.chars, styles);
+    let mut pieces = Vec::new();
+    let take = |t: Table, w: &mut Vec<Word>, sheet: &mut Sheet, pieces: &mut Vec<Line>| {
+        let before = w.len();
+        w.retain(|w| !within(w, &t.bbox));
+        if w.len() < before && t.rows > 0 {
+            pieces.push(piece(&t, sheet.tables.len() + 1));
+            sheet.tables.push(t);
+        }
+    };
+    for t in crate::table::tables(p, under).into_iter().take(200) {
+        take(t, &mut w, &mut sheet, &mut pieces);
+    }
+    if !p.shapes.is_empty() {
+        let taken: Vec<[f32; 4]> = sheet.tables.iter().map(|t| t.bbox).collect();
+        let placed: Vec<crate::table::Placed> = w.iter().map(placed).collect();
+        for t in crate::table::drawn(p, &placed, &taken) {
+            take(t, &mut w, &mut sheet, &mut pieces);
+        }
+    }
+    for l in p.links.iter().take(2000) {
+        let Some(uri) = l.uri.as_ref().filter(|u| !u.is_empty() && u.len() < 2000) else { continue };
+        sheet.links.push(uri.clone());
+        let n = sheet.links.len() as u32;
+        let [x0, y0, x1, y1] = l.bbox;
+        for w in &mut w {
+            let (x, y) = ((w.x0 + w.x1) / 2.0, w.y - 0.3 * w.size);
+            if x >= x0 && x <= x1 && y >= y0 && y <= y1 {
+                w.link = n;
+            }
+        }
+    }
+    let size = usual_size(&w);
+    let rows = rows(w);
+    let gutters = gutters(&rows, size);
+    let mut lines = Vec::with_capacity(rows.len() * 2);
+    for row in rows {
+        let y = row.first().map_or(0.0, |w| w.y);
+        let mut cuts: Vec<f32> = gutters.iter().filter(|g| y >= g.top - 0.5 * size && y <= g.bottom + 0.5 * size).map(Gutter::mid).collect();
+        cuts.sort_by(f32::total_cmp);
+        let mut part: Vec<Word> = Vec::new();
+        for w in row {
+            if part.last().is_some_and(|l| cuts.iter().any(|&c| l.x1 <= c && c <= w.x0)) {
+                lines.push(make_line(std::mem::take(&mut part), &p.chars));
+            }
+            part.push(w);
+        }
+        if !part.is_empty() {
+            lines.push(make_line(part, &p.chars));
+        }
+    }
+    lines.extend(pieces);
+    if !roles.is_empty() {
+        for l in &mut lines {
+            l.role = l.words.first().and_then(|w| roles.get(&(number, w.mcid))).map_or(0, |r| role(r));
+        }
+    }
+    let right = lines.iter().filter(|l| l.rtl).count() * 2 > lines.len();
+    order(lines, &gutters, right, 0, &mut sheet.lines, &mut sheet.regions);
+    aligned(&mut sheet);
+    for s in &p.shapes {
+        let [x0, y0, x1, y1] = s.bbox;
+        if y1 - y0 < 2.0 && x1 - x0 > 30.0 && x1 - x0 < 0.4 * p.width && y0 > 0.5 * p.height && sheet.feet.len() < 16 {
+            sheet.feet.push([x0, x1, y0]);
+        }
+    }
+    sheet
+}

@@ -10,6 +10,13 @@ export interface Document {
   /** The text of each page. */
   pages: string[];
   pageCount: number;
+  /** With `{ markdown: true }`: headings, lists and tables as Markdown. */
+  markdown?: string;
+}
+
+export interface Options {
+  /** Also give the document as Markdown. */
+  markdown?: boolean;
 }
 
 export interface Table {
@@ -28,7 +35,7 @@ export interface Table {
 export class PDFError extends Error {}
 
 /** Reads the text of a PDF. Rejects with `PDFError` if it is not a readable PDF. */
-export function extract(source: Source): Promise<Document>;
+export function extract(source: Source, options?: Options): Promise<Document>;
 
-/** Finds the tables that have a caption such as "Table 3". */
+/** Finds the tables, with a caption such as "Table 3" or without (then `label` and `caption` are empty). */
 export function tables(source: Source): Promise<Table[]>;

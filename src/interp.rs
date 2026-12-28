@@ -15,7 +15,7 @@ use crate::simd::{self, num_back, num_fwd, FRONT};
 use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
 
-pub mod rtl;
+pub(crate) mod rtl;
 pub use rtl::is_right;
 mod wide;
 
