@@ -36,7 +36,7 @@ _CANVAS = 6000  # pixels of a page's longer side
 _DETECT = 960  # longer side of what the detector sees
 _HEIGHT = 48  # of a line, as the recogniser takes it
 _WIDEST = 3200
-_SURE = 0.55  # lines read with less confidence are noise
+_SURE = 0.65  # lines read with less confidence are noise, not print
 # Below this the page is tried turned round, or with another script's model.
 _DOUBT = 0.80
 
@@ -292,6 +292,7 @@ class _Reader:
         with open(os.path.join(_models.FOLDER, name + ".txt"), encoding="utf-8") as f:
             self.keys = [""] + f.read().split("\n")[:-1] + [" "]
         self.session = _session(name + ".onnx", 1)
+        self.cjk = np.array([len(k) == 1 and ("\u2e80" <= k <= "\u9fff" or "\uff00" <= k <= "\uffef") for k in self.keys])
 
     def __call__(self, line: Image.Image) -> Tuple[str, float]:
         width = min(max(16, round(_HEIGHT * line.width / line.height)), _WIDEST)
@@ -300,7 +301,19 @@ class _Reader:
         x = np.empty((1, 3, _HEIGHT, width), np.float32)
         x[0] = a * (1 / 127.5) - 1
         y = self.session.run(None, {"x": x})[0][0]
-        best = y.argmax(1)
+        text, sure = self._text(y, y.argmax(1))
+        # The multilingual model slips Chinese characters into doubtful Latin
+        # words: a line that is mostly Latin is read again without them.
+        latin = sum(c.isascii() and c.isalpha() for c in text)
+        if latin and any("\u2e80" <= c <= "\uffef" for c in text) and latin > 2 * sum("\u2e80" <= c <= "\u9fff" for c in text):
+            n = min(y.shape[1], len(self.cjk))
+            y = y.copy()
+            y[:, :n][:, self.cjk[:n]] = 0
+            text, sure = self._text(y, y.argmax(1))
+        return text, sure
+
+    def _text(self, y: np.ndarray, best: np.ndarray) -> Tuple[str, float]:
+        """Greedy CTC: repeats count once, class 0 is "nothing"."""
         kept = np.flatnonzero((best != 0) & np.concatenate(([True], best[1:] != best[:-1])))
         if not len(kept):
             return "", 0.0
@@ -505,6 +518,9 @@ class _Page:
                 reader = _reader(name)
                 lines = [self.line(k) for k in sample]
                 got = [reader(l.transpose(Image.Transpose.ROTATE_180) if turn else l) for l in lines]
+                # The other script's model also reads Latin: it must find its own.
+                if name in _models.RIGHT_TO_LEFT and not _mostly_arabic("".join(t for t, _ in got)):
+                    continue
                 if score(got) > best[0] + 0.08:
                     best = (score(got), name, turn)
         _, name, turn = best
@@ -530,7 +546,7 @@ class _Page:
             text = " ".join(text.split())
             if not text or sure < _SURE:
                 continue
-            if self.reader in _models.RIGHT_TO_LEFT:
+            if self.reader in _models.RIGHT_TO_LEFT and any(map(_arabic, text)):
                 text = _logical(text)
             line = Line(x0 * s, y0 * s, x1 * s, y1 * s, text)
             cx, cy = (line.x0 + line.x1) / 2, (line.y0 + line.y1) / 2
@@ -538,6 +554,15 @@ class _Page:
                 continue
             out.append(line)
         return out
+
+
+def _arabic(c: str) -> bool:
+    return "\u0600" <= c <= "\u06ff" or "\u0750" <= c <= "\u077f" or "\ufb50" <= c <= "\ufdff" or "\ufe70" <= c <= "\ufefc"
+
+
+def _mostly_arabic(text: str) -> bool:
+    letters = [c for c in text if c.isalpha()]
+    return 2 * sum(map(_arabic, letters)) > len(letters) > 0
 
 
 def _logical(text: str) -> str:
