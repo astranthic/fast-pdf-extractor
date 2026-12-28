@@ -189,6 +189,13 @@ pub(crate) fn each<T: Send>(n: usize, f: impl Fn(usize) -> T + Sync) -> Vec<T> {
     done.into_iter().map(|x| x.1).collect()
 }
 
+/// `each` for things that are used up.
+fn each_owned<T: Send, U: Send>(all: Vec<T>, f: impl Fn(usize, T) -> U + Sync) -> Vec<U> {
+    let all: Vec<std::sync::Mutex<Option<T>>> = all.into_iter().map(|x| std::sync::Mutex::new(Some(x))).collect();
+    let take = |k: usize| all[k].lock().unwrap_or_else(|e| e.into_inner()).take();
+    each(all.len(), |k| take(k).map(|x| f(k, x))).into_iter().flatten().collect()
+}
+
 /// What holds for the document as a whole.
 struct Stats {
     /// The size of most of the text, and how far its lines are apart.
@@ -331,6 +338,8 @@ struct Draft {
     /// The first line starts further in than its column.
     indented: bool,
     lines: usize,
+    /// One of its lines is of a table of contents.
+    led: bool,
     /// A heading only by its looks, which more of its kind would take back.
     weak: bool,
     outline: u8,
@@ -346,36 +355,62 @@ fn join(a: [f32; 4], b: [f32; 4]) -> [f32; 4] {
 }
 
 /// Words of the document, to tell whether a hyphen at a line end is a real one.
+/// Only their hashes are kept: there are very many.
 #[derive(Default)]
-struct Vocabulary(HashSet<String>);
+struct Vocabulary(HashSet<u64>, std::collections::hash_map::RandomState);
 
 impl Vocabulary {
+    /// A word as if it were written small, made of up to three pieces.
+    fn hash(&self, pieces: &[&str]) -> u64 {
+        use std::hash::{BuildHasher, Hasher};
+        let mut h = self.1.build_hasher();
+        let mut buffer = [0u8; 64];
+        let mut n = 0;
+        for c in pieces.iter().flat_map(|p| p.chars()).flat_map(char::to_lowercase) {
+            if n + 4 > buffer.len() {
+                h.write(&buffer[..n]);
+                n = 0;
+            }
+            n += c.encode_utf8(&mut buffer[n..]).len();
+        }
+        h.write(&buffer[..n]);
+        h.finish()
+    }
+
+    fn add(&mut self, w: &str) {
+        let h = self.hash(&[w]);
+        self.0.insert(h);
+    }
+
+    fn has(&self, pieces: &[&str]) -> bool {
+        self.0.contains(&self.hash(pieces))
+    }
+
     fn new(sheets: &[Sheet]) -> Vocabulary {
-        let mut set = HashSet::new();
+        let mut all = Vocabulary::default();
         for l in sheets.iter().flat_map(|s| &s.lines) {
             for w in l.text.split(|c: char| !(c.is_alphanumeric() || c == '-')) {
-                if w.len() > 2 && w.len() < 40 && !w.ends_with('-') && !w.starts_with('-') && set.len() < 400_000 {
-                    set.insert(w.to_lowercase());
+                if w.len() > 2 && w.len() < 40 && !w.ends_with('-') && !w.starts_with('-') && all.0.len() < 400_000 {
+                    all.add(w);
                 }
             }
         }
-        Vocabulary(set)
+        all
     }
 
     /// Should the hyphen between `a` and `b` stay?
     fn keep(&self, a: &str, b: &str) -> bool {
-        let (a, b) = (a.to_lowercase(), b.to_lowercase());
-        if self.0.contains(&format!("{a}{b}")) {
+        if self.has(&[a, b]) {
             return false;
         }
-        if a.contains('-') || self.0.contains(&format!("{a}-{b}")) {
+        if a.contains('-') || self.has(&[a, "-", b]) {
             return true;
         }
         // Two whole words that are never written as one.
-        if a.len() >= 5 && b.len() >= 5 && self.0.contains(&a) && self.0.contains(&b) {
+        if a.len() >= 5 && b.len() >= 5 && self.has(&[a]) && self.has(&[b]) {
             return true;
         }
-        matches!(a.as_str(), "self" | "well" | "non" | "cross" | "half" | "quasi" | "high" | "low" | "long" | "short" | "so" | "e") && self.0.contains(&b)
+        matches!(a.to_lowercase().as_str(), "self" | "well" | "non" | "cross" | "half" | "quasi" | "high" | "low" | "long" | "short" | "so" | "e") && self.has(&[b])
     }
 }
 
@@ -394,6 +429,7 @@ impl Draft {
             full: false,
             indented: line.x0 > column.0 + 0.8 * line.size,
             lines: 0,
+            led: false,
             weak: false,
             outline: 0,
             code: Vec::new(),
@@ -445,6 +481,7 @@ impl Draft {
         }
         let base = text.len();
         text.push_str(new);
+        self.led |= leaders(new);
         for (w, &s) in line.words.iter().zip(&line.starts).skip(skip) {
             let link = if w.link > 0 { links.get(w.link as usize - 1).cloned().unwrap_or_default() } else { String::new() };
             self.words.push((base + s as usize - cut, word_box(w), page, w.style, link));
@@ -714,8 +751,9 @@ fn assemble(l: &Layout, sheets: Vec<Sheet>, stats: &Stats) -> Vec<Draft> {
     let vocabulary = Vocabulary::new(&sheets);
     let bookmarks = outline(l);
     let slides = sheets.len() > 2 && sheets.iter().filter(|s| s.width > 1.2 * s.height).count() * 10 > sheets.len() * 8 && sheets.iter().map(|s| s.lines.len()).sum::<usize>() < 25 * sheets.len();
-    let mut out: Vec<Draft> = Vec::new();
-    for (number, (s, margin)) in sheets.into_iter().zip(margin).enumerate() {
+    // Each page on its own: what goes on over pages is joined afterwards.
+    let pages: Vec<Vec<Draft>> = each_owned(sheets.into_iter().zip(margin).collect(), |number, (s, margin): (Sheet, Vec<u8>)| {
+        let mut out: Vec<Draft> = Vec::new();
         let marks = bookmarks.get(&number);
         let running = running(&s);
         // The title of a slide: the largest line in its upper part.
@@ -902,7 +940,9 @@ fn assemble(l: &Layout, sheets: Vec<Sheet>, stats: &Stats) -> Vec<Draft> {
                 }
             }
         }
-    }
+        out
+    });
+    let mut out: Vec<Draft> = pages.into_iter().flatten().collect();
     drop_caps(&mut out, stats);
     forms(&mut out);
     stitch(out, stats, &vocabulary)
@@ -920,7 +960,7 @@ fn goes_on(d: &Draft, line: &Line, column: (f32, f32), stats: &Stats, same_row: 
     if dy < -0.5 * size || dy > 1.3 * leading + 0.15 * size || (line.size - d.size).abs() > 0.09 * d.size + 0.2 {
         return false;
     }
-    if leaders(&line.text) || leaders(&d.b.text) || line.style & BOLD != d.style & BOLD && d.lines == 1 && !d.full {
+    if d.led || leaders(&line.text) || line.style & BOLD != d.style & BOLD && d.lines == 1 && !d.full {
         return false;
     }
     let first = line.text.chars().next().unwrap_or(' ');
@@ -1033,7 +1073,7 @@ fn stitch(all: Vec<Draft>, stats: &Stats, vocabulary: &Vocabulary) -> Vec<Draft>
                     let ended = a.b.text.ends_with(['.', '!', '?', ':', '。', '！', '？', '؟']) || a.b.text.ends_with(".\u{201d}") || a.b.text.ends_with(".\"");
                     let elsewhere = d.b.page != a.last_page || d.last.region != a.last.region || d.b.bbox[1] > a.last.y + 2.5 * a.size;
                     let fits = (d.size - a.size).abs() < 0.08 * a.size && d.b.page <= a.last_page + 1;
-                    let goes = first.is_lowercase() || hyphen || a.b.text.ends_with(',') || a.full && !d.indented && (first.is_alphanumeric() || first == '(') && !leaders(&d.b.text) && d.size >= 0.95 * stats.body;
+                    let goes = first.is_lowercase() || hyphen || a.b.text.ends_with(',') || a.full && !d.indented && (first.is_alphanumeric() || first == '(') && !d.led && d.size >= 0.95 * stats.body;
                     if elsewhere && fits && !ended && goes {
                         out[k].extend(d, vocabulary);
                         continue;
@@ -1159,7 +1199,7 @@ pub fn blocks(l: &Layout) -> Vec<Block> {
     let stats = stats(&sheets);
     let mut all = assemble(l, sheets, &stats);
     levels(&mut all, &stats, &heights);
-    let mut all: Vec<Block> = all.into_iter().map(Draft::finish).collect();
+    let mut all: Vec<Block> = each_owned(all, |_, d| d.finish());
     for b in &mut all {
         let Some((a, width, height)) = turns.get(b.page).copied().flatten() else { continue };
         turn_back(&mut b.bbox, a, width, height);
@@ -1309,8 +1349,8 @@ mod tests {
     #[test]
     fn hyphens() {
         let mut v = Vocabulary::default();
-        for w in ["information", "well", "known", "state-of-the-art"] {
-            v.0.insert(w.into());
+        for w in ["information", "Well", "known", "state-of-the-art"] {
+            v.add(w);
         }
         assert!(!v.keep("infor", "mation"));
         assert!(v.keep("well", "known"));
