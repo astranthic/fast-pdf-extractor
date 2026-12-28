@@ -598,7 +598,9 @@ fn heading(l: &Line, column: (f32, f32), above: f32, next: Option<&Line>, stats:
     // Notes and annexes have headings smaller than the text of the document.
     let under = next.map_or(stats.body, |n| n.size.min(stats.body));
     let small = l.size < 0.93 * stats.body;
-    if text::caption(t) || small && !(l.size >= 0.95 * under && apart && short && (centered && (upper || bold) || bold && t.starts_with('§'))) {
+    // Some journals set them small, in bold capitals.
+    let capitals = bold && upper && centered && ratio >= 0.88;
+    if text::caption(t) || small && !(apart && short && (capitals || l.size >= 0.95 * under && (centered && (upper || bold) || bold && t.starts_with('§')))) {
         return 0;
     }
     let italic = l.style & ITALIC != 0;
@@ -615,6 +617,29 @@ fn heading(l: &Line, column: (f32, f32), above: f32, next: Option<&Line>, stats:
         || numbered && apart && short && !sentence && (ratio > 1.05 || italic)
         || subhead;
     looks as u8
+}
+
+/// Which lines are of a long run of one kind of type: text, whatever its size.
+/// A heading takes three or four lines at most.
+fn running(s: &Sheet) -> Vec<bool> {
+    let mut out = vec![false; s.lines.len()];
+    let mut from = 0;
+    for k in 1..=s.lines.len() {
+        let goes_on = s.lines.get(k).is_some_and(|b| {
+            let a = &s.lines[k - 1];
+            let caps = |l: &Line| !l.text.chars().any(char::is_lowercase) && l.text.chars().any(char::is_uppercase);
+            a.table == 0 && b.table == 0 && a.region == b.region && (a.size - b.size).abs() < 0.04 * a.size + 0.3 && a.style & BOLD == b.style & BOLD && caps(a) == caps(b) && b.y - a.y < 1.7 * a.size && b.y > a.y
+        });
+        if !goes_on {
+            let run = &s.lines[from..k];
+            let wide = run.iter().fold(0f32, |m, l| m.max(l.x1 - l.x0));
+            if run.len() >= 4 && run.iter().filter(|l| l.x1 - l.x0 > 0.8 * wide).count() >= 3 {
+                out[from..k].fill(true);
+            }
+            from = k;
+        }
+    }
+    out
 }
 
 /// The dots of a table of contents.
@@ -662,6 +687,7 @@ fn assemble(l: &Layout, sheets: Vec<Sheet>, stats: &Stats) -> Vec<Draft> {
     let mut out: Vec<Draft> = Vec::new();
     for (number, (s, margin)) in sheets.into_iter().zip(margin).enumerate() {
         let marks = bookmarks.get(&number);
+        let running = running(&s);
         // The title of a slide: the largest line in its upper part.
         let top = if slides {
             (0..s.lines.len())
@@ -724,6 +750,9 @@ fn assemble(l: &Layout, sheets: Vec<Sheet>, stats: &Stats) -> Vec<Draft> {
             let outlined = bookmarked(marks, &line.text);
             let next = s.lines.get(k + 1).filter(|n| n.region == line.region && n.table == 0);
             let mut level = heading(line, region, above, next, stats);
+            if running[k] && !(stats.tags && (1..=page::TITLE).contains(&line.role)) {
+                level = 0;
+            }
             if outlined > 0 && line.size > 0.93 * stats.body && !leaders(&line.text) {
                 level = 2;
             }
@@ -968,7 +997,7 @@ fn levels(all: &mut [Draft], stats: &Stats, heights: &[f32]) {
         .iter()
         .enumerate()
         .filter(|(_, d)| {
-            d.b.page == first && first < 3 && matches!(d.b.kind, Kind::Heading | Kind::Paragraph) && d.lines <= 5 && d.size >= 1.2 * stats.body && d.b.bbox[1] < 0.6 * heights.get(first).copied().unwrap_or(800.0) && d.b.text.chars().filter(|c| c.is_alphabetic()).count() >= 4
+            d.b.page == first && first < 3 && matches!(d.b.kind, Kind::Heading | Kind::Paragraph) && d.lines <= 5 && d.size >= 1.15 * stats.body && d.b.bbox[1] < 0.6 * heights.get(first).copied().unwrap_or(800.0) && d.b.text.chars().filter(|c| c.is_alphabetic()).count() >= 4
         })
         .max_by(|a, b| a.1.size.total_cmp(&b.1.size).then(b.0.cmp(&a.0)))
         .map(|x| x.0);
@@ -1115,4 +1144,96 @@ pub fn json(l: &Layout, blocks: &[Block]) -> String {
     }
     o.push_str("]}");
     o
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A one-page file with this content, without an index: `Doc` finds the objects.
+    fn file(content: &str) -> Vec<u8> {
+        format!(
+            "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Count 1/Kids[3 0 R]>>endobj\n\
+             3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 600 800]/Contents 4 0 R/Resources<</Font<</F 5 0 R>>>>>>endobj\n\
+             5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>endobj\n\
+             4 0 obj<</Length {}>>stream\n{content}\nendstream endobj\ntrailer<</Root 1 0 R>>\n",
+            content.len()
+        )
+        .into_bytes()
+    }
+
+    /// Text at x and y from the top.
+    fn text(x: f32, y: f32, t: &str) -> String {
+        format!("BT /F 10 Tf {x} {} Td ({t}) Tj ET\n", 800.0 - y)
+    }
+
+    fn read(content: &str) -> Vec<Block> {
+        blocks(&crate::layout::layout(&file(content), 1).ok().unwrap())
+    }
+
+    fn tables(rows: &[&[&str]], x: &[f32]) -> String {
+        rows.iter().enumerate().flat_map(|(k, r)| r.iter().zip(x).map(move |(c, &x)| text(x, 200.0 + 16.0 * k as f32, c))).collect()
+    }
+
+    #[test]
+    fn figures_without_lines_are_a_table() {
+        let rows: &[&[&str]] = &[&["Item", "Qty", "Price"], &["Green apples", "3", "1.50"], &["Ripe pears", "12", "6.00"], &["Red plums", "7", "2.10"]];
+        let b = read(&tables(rows, &[72.0, 250.0, 350.0]));
+        assert_eq!(b.len(), 1, "{b:?}");
+        assert_eq!(b[0].kind, Kind::Table);
+        assert_eq!(b[0].header, 1);
+        assert_eq!(b[0].rows[2], ["Ripe pears", "12", "6.00"]);
+        assert_eq!(crate::table::all(&crate::layout::layout(&file(&tables(rows, &[72.0, 250.0, 350.0])), 1).ok().unwrap().pages)[0].len(), 1);
+    }
+
+    #[test]
+    fn a_grid_of_words_is_a_table() {
+        let rows: &[&[&str]] = &[&["Name", "Role"], &["Ada", "Engineer"], &["Grace", "Admiral"]];
+        let mut c = tables(rows, &[75.0, 205.0]);
+        for k in 0..4 {
+            c += &format!("70 {} 260 0.5 re f\n", 800.0 - (188.0 + 16.0 * k as f32));
+        }
+        for x in [70, 200, 330] {
+            c += &format!("{x} {} 0.5 48 re f\n", 800.0 - 236.0);
+        }
+        let b = read(&c);
+        assert_eq!(b.iter().map(|b| b.kind).collect::<Vec<_>>(), [Kind::Table], "{b:?}");
+        assert_eq!(b[0].rows, [["Name", "Role"], ["Ada", "Engineer"], ["Grace", "Admiral"]]);
+    }
+
+    #[test]
+    fn contents_and_prose_are_no_tables() {
+        let toc: &[&[&str]] = &[&["Introduction", "1"], &["The method", "4"], &["The results", "9"], &["Conclusions", "15"], &["References", "17"]];
+        let b = read(&tables(toc, &[72.0, 450.0]));
+        assert!(b.iter().all(|b| b.kind != Kind::Table), "{b:?}");
+        let prose: String = (0..12)
+            .flat_map(|k| [text(50.0, 100.0 + 12.0 * k as f32, "words of the left column go on and on"), text(320.0, 100.0 + 12.0 * k as f32, "words of the right column do the same")])
+            .collect();
+        let b = read(&prose);
+        assert!(b.iter().all(|b| b.kind == Kind::Paragraph), "{b:?}");
+        let all = b.iter().map(|b| b.text.as_str()).collect::<Vec<_>>().join(" ");
+        assert!(all.find("left").unwrap() < all.find("right").unwrap() && all.rfind("left").unwrap() < all.find("right").unwrap(), "{all}");
+    }
+
+    #[test]
+    fn hyphens() {
+        let mut v = Vocabulary::default();
+        for w in ["information", "well", "known", "state-of-the-art"] {
+            v.0.insert(w.into());
+        }
+        assert!(!v.keep("infor", "mation"));
+        assert!(v.keep("well", "known"));
+        assert!(v.keep("state-of-the", "art"));
+        assert!(!v.keep("para", "graph"));
+    }
+
+    #[test]
+    fn ocr_lines_make_blocks() {
+        let mut l = crate::layout::layout(&file(""), 1).ok().unwrap();
+        add_lines(&mut l, "0\t72\t80\t300\t100\tANNUAL REPORT\n0\t72\t120\t500\t132\tThe company did well in the year under review and it\n0\t72\t133\t300\t145\texpects more. Sales rose.\nnot a line\n7\t0\t0\t1\t1\tno such page\n");
+        let b = blocks(&l);
+        assert_eq!(b.len(), 2, "{b:?}");
+        assert_eq!(b[1].sentences.len(), 2);
+        assert!(json(&l, &b).contains("\"kind\":\"title\""));
+    }
 }

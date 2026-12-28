@@ -792,7 +792,7 @@ fn plausible(t: &Table, ruled: bool) -> bool {
     }
     // Section numbers and titles before page numbers: a table of contents.
     let last: Vec<u32> = t.cells.iter().filter(|c| c.col + 1 == t.cols).filter_map(|c| c.text.parse().ok()).collect();
-    if !ruled && t.cols <= 3 && last.len() >= 4 && last.len() * 10 >= t.rows * 8 && last.windows(2).all(|w| w[0] <= w[1]) && last[last.len() - 1] < 2000 {
+    if !ruled && t.cols <= 3 && last.len() >= 3 && last.len() * 10 >= t.rows * 8 && last.windows(2).all(|w| w[0] <= w[1]) && last[last.len() - 1] < 2000 {
         return false;
     }
     let figures = all >= 2 && numbers * 10 >= all * 6;
@@ -1045,13 +1045,15 @@ pub(crate) fn aligned(list: &[Vec<Placed>]) -> Vec<(usize, usize, Table)> {
             j += 1;
         }
         if many >= 3 && fuel > 0 {
-            fuel = fuel.saturating_sub(4 * (end - i));
-            if let Some(t) = columned(&lines[i..end]) {
-                out.push((i, end, t));
-                i = end;
-                continue;
+            fuel = fuel.saturating_sub(8 * (end - i));
+            // Perhaps without the first line, a heading above the table; not
+            // with more cut off, or any list has an end that looks like one.
+            let found = columned(&lines[i..end]).map(|t| (i, t)).or_else(|| columned(&lines[i + 1..end]).map(|t| (i + 1, t)));
+            if let Some((from, t)) = found {
+                out.push((from, end, t));
             }
-            // Perhaps without the first line: a heading above the table.
+            i = end;
+            continue;
         }
         i += 1;
     }
