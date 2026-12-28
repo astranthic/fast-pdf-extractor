@@ -207,8 +207,12 @@ def number(s, whole=False):
         v = float(t)
     except ValueError:
         return None
+    if abs(v) > 1e300:
+        return None  # a run of digits, no number
     v *= {"thousand": 1e3, "k": 1e3, "million": 1e6, "m": 1e6, "mn": 1e6, "billion": 1e9, "bn": 1e9}.get((m[2] or "").lower(), 1)
     v = -v if neg else v
+    if whole and v != int(v):
+        return None  # "3.1" is not a count
     return int(v) if v == int(v) and (whole or abs(v) < 1e15) else round(v, 10)
 
 
@@ -665,7 +669,11 @@ def fill(schema, fields, got, text, spots=None):
         (a, b)
         for k, v in sources.items()
         for a, b, _ in v
-        if not any(k == ".".join(x["path"]) for x in fields if x["type"] == "record")
+        if not any(
+            k == ".".join(x["path"]) or "outer" in x and k.endswith("." + ".".join(x["path"]))
+            for x in fields
+            if x["type"] == "record"
+        )
     ]
     for f, far in away:
         look_up(rows[f["parent"]], f, far, text, taken, first)

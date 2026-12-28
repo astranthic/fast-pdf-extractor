@@ -4,6 +4,7 @@ The same steps as in training, so that the thresholds tuned there hold here; cha
 """
 
 import re
+import unicodedata
 import numpy as np
 
 ROOM, FIELDS = 1024, 12
@@ -44,7 +45,7 @@ def spans(p, none, kind, many, top=6, most=None):
     if n == 0:
         return []
     inside = np.concatenate([[0], np.cumsum(i)])
-    starts = [k for k in np.argsort(-s)[: 64 if many else top] if s[k] > (-1.5 if many else -8)]
+    starts = [k for k in np.argsort(-s, kind="stable")[: 64 if many else top] if s[k] > (-1.5 if many else -8)]
     out = []
     for a in starts:
         b = np.arange(a, min(n, a + most))
@@ -74,7 +75,7 @@ def inside(raw, zone, kind, floor):
         s, e, i = p[:, u : v + 1]
         k = int(np.argmax(s))
         most = {"number": 14, "date": 16}.get(kind, 80)
-        for k in np.argsort(-s)[:3]:
+        for k in np.argsort(-s, kind="stable")[:3]:
             w = e[k : k + most] + 0.5 * np.cumsum(i[k : k + most]) / np.arange(1, len(e[k : k + most]) + 1)
             m = int(np.argmax(w))
             sc = float(soft((s[k] + e[k + m] + np.mean(i[k : k + m + 1])) / 3))
@@ -249,4 +250,6 @@ def trim(t, a, b):
         a += 1
     while b > a and (t[b - 1].isspace() or t[b - 1] in ",;:"):
         b -= 1
+    while b < len(t) and unicodedata.combining(t[b]):
+        b += 1  # an accent written as a sign of its own belongs to its letter
     return a, b
