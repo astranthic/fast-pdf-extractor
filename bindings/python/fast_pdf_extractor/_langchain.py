@@ -26,7 +26,8 @@ def pdf_tool(
     """A tool with one argument, the path of a PDF. It returns `data`, `missing` and `valid` (or `error`).
 
     A language model chooses the path. `root` keeps it inside one folder; without
-    it the tool can read every PDF this program can.
+    it the tool can read every PDF this program can. With the address of a model
+    server as `model`, the text of the PDF is sent to that address.
     """
     base = os.path.realpath(root) if root is not None else None
     what = structure.get("title") if isinstance(structure, dict) else getattr(structure, "__name__", None)

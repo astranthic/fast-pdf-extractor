@@ -110,5 +110,31 @@ tool.invoke({"path": "2025-05.pdf"})   # {"data": {...}, "missing": [...], "vali
 
 A language model chooses the path, so give `root=`: the tool then reads only inside that folder.
 
+### With a language model behind a server
+
+`model=` also takes the address of a server you run: any OpenAI-compatible one (vLLM, llama.cpp with `--jinja`) or
+Ollama, with [NuExtract3](https://huggingface.co/numind/NuExtract3) or another model. Nothing more to install
+(`pydantic` if you pass a class).
+
+```bash
+vllm serve numind/NuExtract3            # or: llama-server -m NuExtract3.gguf --jinja
+```
+
+```python
+doc = fast_pdf_extractor.extract("paper.pdf", structure=Paper, model="http://127.0.0.1:8000/v1")
+doc.data        # only values that stand in the document
+doc.unproven    # what the model said and the document does not have: {"buyer": "Globex", "lines[1].quantity": 7}
+```
+
+**Privacy: the whole text of the document is sent to the address you give**, and nowhere else. A local server keeps it
+on your machine.
+
+- A language model can say what is not there. So every value is looked for in the text; one that is not found is left
+  out of `data` and listed in `unproven`. A sentence the model puts in its own words is not found either. That a value
+  stands in the text does not show that it is the right one. Yes/no and choice fields cannot be proven at all.
+- `http://host:port/v1#name` says which model, if the server has several. `FAST_PDF_EXTRACTOR_API_KEY` is sent as the
+  key, `FAST_PDF_EXTRACTOR_TIMEOUT` is in seconds (600).
+- A document too long for the model has its middle left out, with a warning.
+
 Before you use it on files from strangers, read the
 [limits](https://github.com/astranthic/fast-pdf-extractor#limits). MIT license.

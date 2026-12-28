@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import copy
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple, Union, get_args, get_origin
 
 from . import Source
@@ -27,6 +27,7 @@ class Filled:
     errors: List[str]
     title: str
     schema: Dict[str, Any]
+    unproven: Dict[str, Any] = field(default_factory=dict)
 
 
 def fill(structure: Any, text: str, markdown: str, model: Any, run: Any = None) -> Filled:
@@ -51,6 +52,43 @@ def fill(structure: Any, text: str, markdown: str, model: Any, run: Any = None) 
     sources: Dict[str, Source] = {}
     missing: List[str] = []
     _trace(fields, got, markdown, values, spots, where, sources, missing)
+    return _finish(schema, cls, table_fields, values, markdown, where, sources, missing)
+
+
+def fill_by_server(structure: Any, text: str, markdown: str, server: Any) -> Filled:
+    """The same, asked of a language model behind a server (`_llm.Server`): the document's text is sent there."""
+    from . import _llm
+
+    schema, cls = _schema(structure)
+    asked, table_fields = _take_tables(schema)
+    asked = _llm.whole(asked)
+    if not asked.get("properties") and not table_fields:
+        raise ValueError("the structure has no fields to fill")
+    doc = _llm.Text(markdown)
+    said: Dict[str, Any] = {}
+    if asked.get("properties") and markdown.strip():  # an empty document: nothing to ask about
+        answer = server.ask(asked, markdown)
+        parsed = _llm.parse(answer)
+        if parsed is None:
+            raise OSError(f"the model server's answer is not the JSON object asked for: {answer[:200]!r}")
+        said = parsed
+    gate = _llm.Gate(doc)
+    values = gate.value(asked, said, "", "")
+    where = _Locator(text, markdown)
+    sources: Dict[str, Source] = {}
+    missing: List[str] = []
+
+    def found(path: str, a: int, b: int) -> None:
+        sources[path] = where.source(a, b, 1.0)  # the model gives no score: the value stands in the text
+
+    _llm.trace(asked, values, "", doc, None, found, missing)
+    filled = _finish(schema, cls, table_fields, values, markdown, where, sources, missing)
+    filled.unproven = gate.unproven
+    return filled
+
+
+def _finish(schema, cls, table_fields, values, markdown, where, sources, missing) -> Filled:
+    """Table fields from the document's own tables, then the instance of the class."""
     for path, name, description, many in table_fields:
         found = _find_tables(markdown, name + " " + description, many)
         dotted = ".".join(path)

@@ -11,9 +11,11 @@ More than text, one or several at once:
     extract("scan.pdf", ocr=True).text                          # needs fast-pdf-extractor[ocr]
     extract("paper.pdf", structured=True).structure             # needs fast-pdf-extractor[structured]
     extract("invoice.pdf", structure=Invoice, model=folder).data   # needs fast-pdf-extractor[structure]
+    extract("invoice.pdf", structure=Invoice, model="http://127.0.0.1:8000/v1").data   # a language model
 
 `structure=` takes a Pydantic class or a JSON Schema; the values are copied from
-the document, what it does not have is listed in `.missing`.
+the document, what it does not have is listed in `.missing`. With the address of
+a model server as `model=`, the document's text is sent to that address.
 """
 
 from __future__ import annotations
@@ -50,7 +52,7 @@ class Source:
     text: str
     """The words as the model read them."""
     score: float
-    """From 0 to 1: how sure the model was of this place."""
+    """From 0 to 1: how sure the model was of this place; 1.0 from a model server, which gives no score."""
 
 
 @dataclass(frozen=True)
@@ -76,6 +78,9 @@ class Document:
     """Why `data` could not be validated (a required field not found, for example)."""
     data_markdown: Optional[str] = field(default=None, repr=False)
     """With `structure=` and `markdown=True`: the filled structure as Markdown."""
+    unproven: Optional[Dict[str, Any]] = field(default=None, repr=False)
+    """With `structure=`: what a language model said that is not in the text, by path; it is not part of `data`.
+    Always empty with a model folder, which can only copy."""
     ocr_pages: Tuple[int, ...] = ()
     """With `ocr=True`: the pages (from 1) that were read from their picture."""
 
@@ -220,8 +225,12 @@ def extract(
     from the document: `.data`, `.missing`, `.sources`. A value is copied or left
     out, never made up. If a required field is missing, `.valid` is False and
     `.data` is built without validation (`model_construct`).
-    `model`: the folder of the model that fills it, or the environment variable
-    FAST_PDF_EXTRACTOR_MODEL.
+    `model`: the folder of the model that fills it, or the address of a language
+    model's server ("http://host:port/v1", OpenAI-compatible or Ollama; add
+    "#name" if it has several models); or the environment variable
+    FAST_PDF_EXTRACTOR_MODEL. PRIVACY: with an address, the whole text of the
+    document is sent to the address you give. Values the server's model says that
+    are not in the text are left out of `.data` and listed in `.unproven`.
     `threads=0` picks a number that fits the size of the document. Raises
     `PDFError` if it is not a readable PDF, `OSError` if the file cannot be
     opened, `ImportError` if an option needs a part that is not installed.
@@ -234,7 +243,13 @@ def extract(
     reader = _part("._ocr", "ocr") if ocr else None
     parser = _part("romaparse", "structured") if structured else None
     filler = _part("._structure", "structure") if structure is not None else None
-    weights = _part("._model", "structure").load(model, threads) if filler else None
+    weights = server = None
+    if filler:
+        named = os.fspath(model) if model is not None else os.environ.get("FAST_PDF_EXTRACTOR_MODEL", "")
+        if named.lower().startswith(("http://", "https://")):
+            server = _part("._llm", "structure").Server(named)
+        else:
+            weights = _part("._model", "structure").load(model, threads)
 
     data = _bytes(source)
     text, count = _read(data, _TEXT, threads)
@@ -246,7 +261,11 @@ def extract(
         text = "\f".join(pages)
     blocks = _read(data, _BLOCKS, threads, lines)[0] if parser else ""
     marked = _read(data, _MARKDOWN, threads, lines)[0] if markdown or filler else None
-    filled = filler.fill(structure, text, marked, weights) if filler else None
+    filled = None
+    if server:
+        filled = filler.fill_by_server(structure, text, marked, server)
+    elif filler:
+        filled = filler.fill(structure, text, marked, weights)
     return Document(
         text,
         count,
@@ -259,6 +278,7 @@ def extract(
         sources=filled.sources if filled else None,
         errors=filled.errors if filled else None,
         data_markdown=filler.to_markdown(filled) if filled and markdown else None,
+        unproven=filled.unproven if filled else None,
     )
 
 

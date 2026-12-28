@@ -10,6 +10,8 @@ What changes for people who use romapdf. The newest is on top; [semver](https://
   (`model=` or `FAST_PDF_EXTRACTOR_MODEL`); it runs on the processor with onnxruntime.
 - `fast_pdf_extractor.fields.Table` for a table as printed; `pdf_tool(structure=X)` for LangChain.
 - `structure=` takes the place of `questions=`, which was never released.
+- `model=` also takes the address of a language model's server (OpenAI-compatible or Ollama). The document's text is sent
+  there. Values that are not in the text are left out of `.data` and listed in `.unproven`.
 
 ## 0.4.0 - 2026-12-28
 
