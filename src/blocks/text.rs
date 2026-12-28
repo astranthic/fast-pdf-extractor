@@ -172,7 +172,7 @@ pub fn sentences(text: &str) -> Vec<(usize, usize)> {
                 end = k + d.len_utf8();
                 chars.next();
             } else if d == '[' {
-                let Some(n) = text[k..].find(']').filter(|&n| n < 16 && text[k + 1..k + n].chars().all(|c| c.is_ascii_digit() || matches!(c, ',' | '-' | '–' | ' '))) else { break };
+                let Some(n) = text.as_bytes()[k..].iter().take(16).position(|&b| b == b']').filter(|&n| text[k + 1..k + n].chars().all(|c| c.is_ascii_digit() || matches!(c, ',' | '-' | '–' | ' '))) else { break };
                 end = k + n + 1;
                 while chars.peek().is_some_and(|x| x.0 < end) {
                     chars.next();

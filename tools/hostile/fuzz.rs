@@ -6,7 +6,7 @@
 //! after a crash; PACK.now says which file that was. A file that fails is
 //! written next to the pack. Prints one hash over all results: builds for
 //! different processors must agree on it.
-use fast_pdf_extractor::{extract, extract_many, extract_to, image, layout, table, Doc};
+use fast_pdf_extractor::{blocks, extract, extract_many, extract_to, image, layout, markdown, table, Doc};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::panic::catch_unwind;
 use std::sync::Mutex;
@@ -45,6 +45,14 @@ fn read(d: &[u8], hash: &mut DefaultHasher) -> Result<(), String> {
     for t in table::all(&l.pages).iter().flatten() {
         t.grid().hash(hash);
     }
+    let made = blocks::blocks(&l);
+    blocks::json(&l, &made).hash(hash);
+    markdown::markdown(&made).hash(hash);
+    // Lines as OCR would give them, wild numbers and all.
+    let wild = format!("0\t{}\t{}\t{}\t{}\t{}\n", d.len(), d.len() % 977, -1e38, 1e38, String::from_utf8_lossy(&d[..d.len().min(300)]));
+    let mut l = l;
+    blocks::add_lines(&mut l, &wild);
+    markdown::markdown(&blocks::blocks(&l)).hash(hash);
     if let Ok(doc) = Doc::open(d) {
         // Any object may be asked for, not only what is a picture.
         for n in 0..40 {

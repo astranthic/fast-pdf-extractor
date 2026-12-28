@@ -288,7 +288,7 @@ fn margins(sheets: &[Sheet], stats: &Stats) -> Vec<Vec<u8>> {
         let l = &sheets[*p].lines[*k];
         let list = &same[&(*side, key.as_str())];
         // At the same height on other pages.
-        let pages: HashSet<usize> = list.iter().take(200).filter(|x| (x.1 - y).abs() <= 1).map(|x| x.0).collect();
+        let pages: HashSet<usize> = list.iter().take(200).filter(|x| x.1.abs_diff(*y) <= 1).map(|x| x.0).collect();
         let repeated = pages.len() >= need && !key.is_empty();
         let number = page_number(&l.text) && if *side == 1 { l.y < 0.1 * sheets[*p].height } else { l.y > 0.9 * sheets[*p].height };
         // A running title that changes: the page number beside it, at a height used all through.
@@ -416,7 +416,12 @@ impl Draft {
             if text.ends_with('\u{ad}') {
                 text.pop();
             } else if (text.ends_with('-') || text.ends_with('\u{2010}')) && before.is_some_and(char::is_alphanumeric) {
-                let a = text[..text.len() - if text.ends_with('-') { 1 } else { 3 }].rsplit(|c: char| !(c.is_alphabetic() || c == '-')).next().unwrap_or("");
+                // The last word, or as much of an endless one as matters.
+                let mut end = text.len() - if text.ends_with('-') { 1 } else { 3 };
+                let from = text[..end].char_indices().rev().take(60).find(|x| !(x.1.is_alphabetic() || x.1 == '-')).map(|x| x.0 + x.1.len_utf8());
+                let from = from.unwrap_or_else(|| text[..end].char_indices().rev().nth(59).map_or(0, |x| x.0));
+                end = end.max(from);
+                let a = &text[from..end];
                 let b = new.split(|c: char| !c.is_alphabetic()).next().unwrap_or("");
                 // "English-" "to-German"
                 let compound = new[b.len()..].starts_with('-') && new[b.len() + 1..].starts_with(char::is_alphabetic);
@@ -535,7 +540,8 @@ fn spaced(line: &Line) -> String {
     let mut o = String::new();
     let mut col = 0;
     for w in &line.words {
-        let want = ((w.x0 - line.x0) / step).round().clamp(0.0, 400.0) as usize;
+        // A word far out must not fill the memory with blanks.
+        let want = ((w.x0 - line.x0) / step).round().clamp(0.0, 200.0) as usize;
         let pad = want.saturating_sub(col).max((col > 0 && w.spaced) as usize);
         o.extend(std::iter::repeat_n(' ', pad));
         o.push_str(&w.text);

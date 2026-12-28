@@ -29,9 +29,10 @@ fn escape(o: &mut String, s: &str, start: bool) {
             // Only a star or line that could open or close emphasis.
             '*' => !(before.is_whitespace() && next.is_none_or(char::is_whitespace)),
             '_' => !(before.is_alphanumeric() && next.is_some_and(char::is_alphanumeric)) && !(before.is_whitespace() && next.is_none_or(char::is_whitespace)),
-            '[' => s[i..].find(']').is_some_and(|k| s[i + k + 1..].starts_with(['(', '[', ':'])),
+            // A link is not far from its bracket.
+            '[' => s.as_bytes()[i..].iter().take(1000).position(|&b| b == b']').is_some_and(|k| s[i + k + 1..].starts_with(['(', '[', ':'])),
             '<' => next.is_some_and(|n| n.is_ascii_alphabetic() || matches!(n, '/' | '!' | '?')),
-            '&' => s[i + 1..].find(';').is_some_and(|k| k > 0 && k < 10 && s[i + 1..i + 1 + k].bytes().all(|b| b.is_ascii_alphanumeric() || b == b'#')),
+            '&' => s.as_bytes()[i + 1..].iter().take(10).position(|&b| b == b';').is_some_and(|k| k > 0 && s[i + 1..i + 1 + k].bytes().all(|b| b.is_ascii_alphanumeric() || b == b'#')),
             '~' => next == Some('~') || before == '~',
             _ => false,
         };
@@ -96,9 +97,6 @@ fn cell(o: &mut String, s: &str) {
 }
 
 fn table(o: &mut String, b: &Block) {
-    if !b.caption.is_empty() && b.marker.is_empty() {
-        // The caption stands as a paragraph of its own, if the page has it so.
-    }
     let cols = b.rows.iter().map(Vec::len).max().unwrap_or(0);
     if cols == 0 {
         return;

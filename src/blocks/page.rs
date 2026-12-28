@@ -7,8 +7,11 @@ pub const BOLD: u8 = 1;
 pub const ITALIC: u8 = 2;
 pub const MONO: u8 = 4;
 
-/// Lines beyond this on one page are not ordered any further.
-const LINES: usize = 20_000;
+/// No page of print has more lines; a file that does loses the rest.
+const LINES: usize = 8_000;
+/// Words on a page beyond any real one, and columns beyond any layout.
+const WORDS: usize = 200_000;
+const GUTTERS: usize = 48;
 
 #[derive(Clone, Debug)]
 pub struct Word {
@@ -304,7 +307,7 @@ fn gutters(rows: &[Vec<Word>], size: f32) -> Vec<Gutter> {
     let mut open: Vec<Gutter> = Vec::new();
     let mut done: Vec<Gutter> = Vec::new();
     // Each row is compared with each open strip, and strips look back once.
-    let mut back = 40 * rows.len() + 4000;
+    let mut back = 40 * rows.len() + 8 * rows.iter().map(Vec::len).sum::<usize>() + 4000;
     for (i, row) in rows.iter().enumerate() {
         let y = row.first().map_or(0.0, |w| w.y);
         open.retain_mut(|g| match free(row, g.x0, g.x1, least) {
@@ -329,7 +332,7 @@ fn gutters(rows: &[Vec<Word>], size: f32) -> Vec<Gutter> {
                     if back == 0 {
                         break;
                     }
-                    back -= 1;
+                    back = back.saturating_sub(1 + up.len() / 4);
                     let Some((a, b)) = free(up, g.x0, g.x1, least) else { break };
                     (g.x0, g.x1, g.top) = (a, b, up.first().map_or(g.top, |w| w.y));
                     g.count(up, size);
@@ -370,6 +373,9 @@ fn gutters(rows: &[Vec<Word>], size: f32) -> Vec<Gutter> {
     for g in done {
         if !kept.iter().any(|k| k.group != g.group && (k.mid() - g.mid()).abs() < 9.0 * size) {
             kept.push(g);
+        }
+        if kept.len() == GUTTERS {
+            break;
         }
     }
     kept
@@ -576,6 +582,7 @@ pub fn sheet(p: &Page, styles: &[u8], roles: &std::collections::HashMap<(usize, 
         &p.chars
     };
     let mut w = words(chars, styles);
+    w.truncate(WORDS);
     let mut pieces = Vec::new();
     let take = |t: Table, w: &mut Vec<Word>, sheet: &mut Sheet, pieces: &mut Vec<Line>| {
         let before = w.len();

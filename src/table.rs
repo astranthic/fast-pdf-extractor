@@ -942,6 +942,10 @@ fn grid(p: &Page, h: &[Rule], v: &[(f32, f32, f32)], hs: &[usize], vs: &[usize],
         return None;
     }
     let inner = inside(all, &b, fuel);
+    // Every word is asked about the lines down the table.
+    if !fuel.take(inner.len().saturating_mul(vs.len())) {
+        return None;
+    }
     let lines = rows(inner, fuel);
     if lines.is_empty() || !fuel.take(lines.len().saturating_mul(nx + vs.len())) {
         return None;
@@ -1067,6 +1071,10 @@ fn columned(lines: &[Row]) -> Option<Table> {
         lines.iter().flat_map(|r| &r.parts).fold(f32::MIN, |m, p| m.max(p.x1)),
         lines.last()?.y + 0.3 * lines[lines.len() - 1].size,
     ];
+    // No page is wider; `columns` looks at every half point.
+    if !(b[2] - b[0] < 5000.0) {
+        return None;
+    }
     let cuts = columns(lines, &b, &[])?;
     let cols = cuts.len() + 1;
     if cols > 30 {
