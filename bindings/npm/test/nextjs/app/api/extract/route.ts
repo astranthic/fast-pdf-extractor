@@ -1,4 +1,4 @@
-import { extract, PDFError } from "romapdf";
+import { extract, PDFError } from "fast-pdf-extractor";
 
 export async function POST(request: Request) {
   const file = (await request.formData()).get("file");

@@ -2,6 +2,16 @@
 
 What changes for people who use romapdf. The newest is on top; [semver](https://semver.org) applies.
 
+## 0.4.0 - 2026-12-28
+
+### New name
+- The project is now called fast-pdf-extractor, a name that says what it does. It was romapdf in 0.3.0. Old: `import romapdf`,
+  `require("romapdf")`, `romapdf::extract`, the program `romapdf`. New: `import fast_pdf_extractor`, `require("fast-pdf-extractor")`,
+  `fast_pdf_extractor::extract`, the program `fast-pdf-extractor`. Nothing else about them has changed.
+
+### Documentation
+- A tutorial on using it from Python, Node.js and Rust, in the README.
+
 ## 0.3.0 - 2026-12-27
 
 ### New name

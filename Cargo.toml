@@ -1,12 +1,12 @@
 [package]
-name = "romapdf"
-version = "0.3.0"
+name = "fast-pdf-extractor"
+version = "0.4.0"
 edition = "2021"
 rust-version = "1.89"
-default-run = "romapdf"
+default-run = "fast-pdf-extractor"
 description = "Very fast PDF text extraction (PDF to text) with zero dependencies"
 license = "MIT"
-repository = "https://github.com/astranthic/romapdf"
+repository = "https://github.com/astranthic/fast-pdf-extractor"
 readme = "README.md"
 keywords = ["pdf", "pdf-to-text", "text-extraction", "parser", "rag"]
 categories = ["text-processing", "parser-implementations"]

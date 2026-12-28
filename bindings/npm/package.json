@@ -1,13 +1,13 @@
 {
-  "name": "romapdf",
-  "version": "0.3.0",
+  "name": "fast-pdf-extractor",
+  "version": "0.4.0",
   "description": "Very fast PDF text extraction (PDF to text) for Node.js, Next.js and the browser",
   "license": "MIT",
   "type": "module",
-  "homepage": "https://astranthic.github.io/romapdf/",
+  "homepage": "https://astranthic.github.io/fast-pdf-extractor/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/astranthic/romapdf.git",
+    "url": "git+https://github.com/astranthic/fast-pdf-extractor.git",
     "directory": "bindings/npm"
   },
   "keywords": ["pdf", "pdf-to-text", "text-extraction", "pdf-parser", "nextjs", "wasm", "rag", "llm"],
@@ -26,6 +26,6 @@
   },
   "scripts": {
     "build": "node build.mjs",
-    "test": "node --test test/romapdf.test.mjs"
+    "test": "node --test test/fast-pdf-extractor.test.mjs"
   }
 }

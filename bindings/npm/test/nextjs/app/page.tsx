@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { extract } from "romapdf";
+import { extract } from "fast-pdf-extractor";
 
 export default function Page() {
   const [text, setText] = useState("");
