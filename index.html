@@ -36,7 +36,7 @@ p + p { margin-top: 14px; }
 button { font: inherit; border: 0; cursor: pointer; background: var(--fill); color: var(--ink); border-radius: 99px; padding: 9px 18px; font-size: 14px; font-weight: 650; }
 button:hover { background: #ddd3c1; }
 
-.installs { display: grid; gap: 8px; max-width: 560px; }
+.installs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; max-width: 560px; }
 .cmd { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--fill); border-radius: 14px; padding: 8px 8px 8px 20px; }
 .cmd code { font-size: 14px; overflow-x: auto; white-space: nowrap; min-width: 0; padding: 4px 0; }
 .cmd button { background: var(--bg); min-width: 84px; flex: none; }
