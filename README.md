@@ -30,7 +30,7 @@ decompressor, decryption, font decoder and page reader are all in this repositor
 ### Python
 
 ```bash
-pip install fast-pdf-extractor --find-links https://github.com/astranthic/fast-pdf-extractor/releases/expanded_assets/v0.4.0
+pip install fast-pdf-extractor
 ```
 
 ```python
@@ -45,7 +45,7 @@ Ready for Linux (x86-64 and ARM), macOS and Windows, Python 3.9 or newer. More i
 ### Node.js, Next.js and the browser
 
 ```bash
-npm install https://github.com/astranthic/fast-pdf-extractor/releases/download/v0.4.0/fast-pdf-extractor-0.4.0.tgz
+npm install fast-pdf-extractor
 ```
 
 ```js

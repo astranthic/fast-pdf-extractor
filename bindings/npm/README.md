@@ -3,7 +3,7 @@
 Very fast PDF text extraction. Written in Rust and compiled to WebAssembly: no native build, no other packages, no bundler settings.
 
 ```bash
-npm install https://github.com/astranthic/fast-pdf-extractor/releases/download/v0.4.0/fast-pdf-extractor-0.4.0.tgz
+npm install fast-pdf-extractor
 ```
 
 ```js

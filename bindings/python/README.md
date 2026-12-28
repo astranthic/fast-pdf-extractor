@@ -3,7 +3,7 @@
 Very fast PDF text extraction. Written in Rust, no other packages needed.
 
 ```bash
-pip install fast-pdf-extractor --find-links https://github.com/astranthic/fast-pdf-extractor/releases/expanded_assets/v0.4.0
+pip install fast-pdf-extractor
 ```
 
 ```python
