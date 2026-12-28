@@ -205,7 +205,8 @@ fn stats(sheets: &[Sheet]) -> Stats {
         lines += 1;
         headed += (1..=page::TITLE).contains(&l.role) as usize;
         if l.style & MONO == 0 {
-            *sizes.entry((l.size * 4.0).round() as u32).or_default() += l.text.len();
+            // Underlines of forms and leader dots say nothing about the size.
+            *sizes.entry((l.size * 4.0).round() as u32).or_default() += l.text.chars().filter(|c| c.is_alphanumeric()).count();
         }
     }
     let body = sizes.iter().max_by_key(|x| (*x.1, *x.0)).map_or(10.0, |x| *x.0 as f32 / 4.0).max(1.0);
@@ -268,8 +269,8 @@ fn margins(sheets: &[Sheet], stats: &Stats) -> Vec<Vec<u8>> {
         for (side, list) in [(1u8, by_y.iter().copied().take(4).collect::<Vec<_>>()), (2, by_y.iter().rev().copied().take(4).collect())] {
             for k in list {
                 let l = &s.lines[k];
-                let zone = if side == 1 { l.y < 0.13 * s.height } else { l.y > 0.88 * s.height };
-                if zone && l.size < 1.3 * stats.body {
+                let zone = if side == 1 { l.y < 0.16 * s.height && l.size < 1.3 * stats.body } else { l.y > 0.87 * s.height };
+                if zone {
                     found.push((p, k, side, pattern(&l.text), (l.y / 8.0).round() as i32));
                 }
             }
@@ -563,10 +564,14 @@ fn code_text(lines: &[(f32, f32, String)], size: f32) -> String {
 }
 
 /// How a line looks as a heading: not at all, by its looks, or surely.
-fn heading(l: &Line, column: (f32, f32), above: f32, stats: &Stats) -> u8 {
+fn heading(l: &Line, column: (f32, f32), above: f32, next: Option<&Line>, stats: &Stats) -> u8 {
     let t = l.text.trim();
     let letters = t.chars().filter(|c| c.is_alphabetic()).count();
-    if letters < 2 || t.len() > 220 || t.ends_with([',', ';']) || l.style & MONO != 0 || leaders(t) || l.words.len() > 30 {
+    if letters < 2 || t.len() > 220 || t.ends_with([',', ';']) && l.style & BOLD == 0 || l.style & MONO != 0 || leaders(t) || l.words.len() > 30 {
+        return 0;
+    }
+    // Letters set apart one by one are a drawing, not words.
+    if l.words.len() > 3 && l.words.iter().filter(|w| w.text.chars().count() < 2).count() * 2 > l.words.len() {
         return 0;
     }
     if stats.tags && (1..=page::TITLE).contains(&l.role) {
@@ -589,18 +594,25 @@ fn heading(l: &Line, column: (f32, f32), above: f32, stats: &Stats) -> u8 {
     if text::named_heading(t).is_some() && short && (bold || upper || centered || apart) {
         return 2;
     }
-    if ratio < 0.93 || text::caption(t) {
+    // Notes and annexes have headings smaller than the text of the document.
+    let under = next.map_or(stats.body, |n| n.size.min(stats.body));
+    let small = l.size < 0.93 * stats.body;
+    if text::caption(t) || small && !(l.size >= 0.95 * under && apart && short && (centered && (upper || bold) || bold && t.starts_with('§'))) {
         return 0;
     }
-    let looks = bold && (short || numbered && l.x1 - l.x0 < 0.95 * width) && (apart || numbered || upper || ratio > 1.05) && !sentence
+    let italic = l.style & ITALIC != 0;
+    // A few words in italics on their own, with upright text below.
+    let subhead = italic && apart && l.words.len() <= 7 && l.x1 - l.x0 < 0.6 * width && t.starts_with(char::is_uppercase) && !t.ends_with(['.', ':', ',', ';', '?']) && next.is_some_and(|n| n.style & ITALIC == 0 && n.y - l.y < 3.0 * stats.leading);
+    let looks = bold && (short || (numbered || ratio > 1.08 || t.starts_with('§')) && apart && l.x1 - l.x0 < 0.97 * width) && (apart || numbered || upper || ratio > 1.05) && !sentence
         || upper && short && apart && (centered || numbered) && !sentence
-        || numbered && apart && short && !sentence && (ratio > 1.05 || l.style & ITALIC != 0);
+        || numbered && apart && short && !sentence && (ratio > 1.05 || italic)
+        || subhead;
     looks as u8
 }
 
 /// The dots of a table of contents.
 fn leaders(t: &str) -> bool {
-    t.contains("....") || t.contains(". . . .") || t.contains("····") || t.contains("……")
+    t.contains("....") || t.contains(". . . .") || t.contains("····") || t.contains("……") || t.contains("___")
 }
 
 /// A line as bookmarks name it: letters and figures only.
@@ -701,7 +713,8 @@ fn assemble(l: &Layout, sheets: Vec<Sheet>, stats: &Stats) -> Vec<Draft> {
                 continue;
             }
             let outlined = bookmarked(marks, &line.text);
-            let mut level = heading(line, region, above, stats);
+            let next = s.lines.get(k + 1).filter(|n| n.region == line.region && n.table == 0);
+            let mut level = heading(line, region, above, next, stats);
             if outlined > 0 && line.size > 0.93 * stats.body && !leaders(&line.text) {
                 level = 2;
             }
@@ -797,6 +810,7 @@ fn assemble(l: &Layout, sheets: Vec<Sheet>, stats: &Stats) -> Vec<Draft> {
         }
     }
     drop_caps(&mut out, stats);
+    forms(&mut out);
     stitch(out, stats, &vocabulary)
 }
 
@@ -817,9 +831,12 @@ fn goes_on(d: &Draft, line: &Line, column: (f32, f32), stats: &Stats, same_row: 
     }
     let first = line.text.chars().next().unwrap_or(' ');
     let lower = first.is_lowercase();
+    let width = line.words.first().map_or(0.0, |w| w.x1 - w.x0);
+    let room = if p.rtl { p.x0 - column.0 } else { column.1 - p.x1 };
     if d.b.kind == Kind::ListItem {
-        // Lines of an item stand further in than its marker.
-        if line.x0 < d.first_x0 + 0.5 * size && !lower {
+        // Lines of an item stand further in than its marker, or go on where
+        // the one above had no room left.
+        if line.x0 < d.first_x0 + 0.5 * size && !lower && room > width + 0.6 * size {
             return false;
         }
     } else {
@@ -833,8 +850,6 @@ fn goes_on(d: &Draft, line: &Line, column: (f32, f32), stats: &Stats, same_row: 
     }
     let ended = d.b.text.ends_with(['.', '!', '?', ':', '。', '！', '？', '؟', '”', '"']);
     // The next word would have fitted on the line above: it was ended on purpose.
-    let width = line.words.first().map_or(0.0, |w| w.x1 - w.x0);
-    let room = if p.rtl { p.x0 - column.0 } else { column.1 - p.x1 };
     if !lower && room > width + 0.6 * size && (ended || room > width + 0.25 * (column.1 - column.0)) {
         return false;
     }
@@ -867,6 +882,22 @@ fn drop_caps(out: &mut Vec<Draft>, stats: &Stats) {
         }
     }
     out.retain(|d| !d.b.text.is_empty() || d.b.kind == Kind::Table);
+}
+
+/// A page with a great many headings that only look like ones is a form or a
+/// table of labels: they are text.
+fn forms(all: &mut [Draft]) {
+    let mut at = 0;
+    while at < all.len() {
+        let page = all[at].b.page;
+        let n = all[at..].iter().take_while(|d| d.b.page == page).count().max(1);
+        let on = &mut all[at..at + n];
+        at += n;
+        let weak = on.iter().filter(|d| d.weak && d.b.kind == Kind::Heading).count();
+        if weak >= 8 && weak * 10 > on.len() * 3 {
+            on.iter_mut().filter(|d| d.weak && d.b.kind == Kind::Heading && text::numbering(d.b.text.split_whitespace().next().unwrap_or("")).is_none()).for_each(|d| d.b.kind = Kind::Paragraph);
+        }
+    }
 }
 
 /// Joins paragraphs that a column or page break, a figure or a table cut.
@@ -942,9 +973,11 @@ fn levels(all: &mut [Draft], stats: &Stats, heights: &[f32]) {
     }
     // Style of a heading: size in half points, bold, capitals.
     let style = |d: &Draft| ((d.size * 2.0).round() as i32, d.style & BOLD, !d.b.text.chars().any(char::is_lowercase));
+    let mut marked = all.iter().filter(|d| d.b.kind == Kind::Heading && d.outline > 0).map(|d| d.outline);
+    let nested = marked.next().is_some_and(|a| marked.any(|b| a != b));
     let depth = |d: &Draft| {
         let first = d.b.text.split_whitespace().next().unwrap_or("");
-        if d.outline > 0 {
+        if d.outline > 0 && nested {
             Some(d.outline)
         } else {
             text::named_heading(&d.b.text).or_else(|| text::numbering(first))

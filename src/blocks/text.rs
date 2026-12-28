@@ -48,8 +48,14 @@ pub fn numbering(word: &str) -> Option<u8> {
 /// "ARTICLE II", "Section 4.02", "Chapter 3": a heading that says what it is.
 /// Gives how high it ranks, 1 the highest.
 pub fn named_heading(text: &str) -> Option<u8> {
+    // "§ 305. Duration", "§305."
+    if let Some(rest) = text.strip_prefix('§') {
+        return rest.trim_start_matches(['§', ' ']).starts_with(|c: char| c.is_ascii_digit()).then_some(3);
+    }
     let mut w = text.split_whitespace();
     let (name, number) = (w.next()?, w.next()?);
+    // "CHAPTER 4—COPYRIGHT NOTICE"
+    let number = number.split(['—', '–', ':']).next().unwrap_or(number);
     let rank = match name {
         "PART" | "Part" | "CHAPTER" | "Chapter" | "BOOK" | "TITLE" => 1,
         "ARTICLE" | "Article" | "SCHEDULE" | "ANNEX" | "Annex" | "APPENDIX" | "Appendix" => 2,
