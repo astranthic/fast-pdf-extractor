@@ -3,12 +3,12 @@
 version = 4
 
 [[package]]
-name = "romapdf"
-version = "0.3.0"
+name = "fast-pdf-extractor"
+version = "0.4.0"
 
 [[package]]
-name = "romapdf-ffi"
-version = "0.3.0"
+name = "fast-pdf-extractor-ffi"
+version = "0.4.0"
 dependencies = [
- "romapdf",
+ "fast-pdf-extractor",
 ]

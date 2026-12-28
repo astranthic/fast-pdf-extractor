@@ -3,7 +3,7 @@ requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "romapdf"
+name = "fast-pdf-extractor"
 description = "Very fast PDF text extraction: PDF to text for search, RAG and LLMs"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -19,11 +19,11 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://astranthic.github.io/romapdf/"
-Source = "https://github.com/astranthic/romapdf"
+Homepage = "https://astranthic.github.io/fast-pdf-extractor/"
+Source = "https://github.com/astranthic/fast-pdf-extractor"
 
 [tool.setuptools]
-packages = ["romapdf"]
+packages = ["fast_pdf_extractor"]
 
 [tool.setuptools.dynamic]
 version = { file = "VERSION" }

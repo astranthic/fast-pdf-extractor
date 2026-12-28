@@ -1,17 +1,17 @@
 [package]
-name = "romapdf-ffi"
-version = "0.3.0"
+name = "fast-pdf-extractor-ffi"
+version = "0.4.0"
 edition = "2021"
 publish = false
-description = "The C interface of romapdf, for the Python and npm packages"
+description = "The C interface of fast-pdf-extractor, for the Python and npm packages"
 license = "MIT"
 
 [lib]
-name = "romapdf_ffi"
+name = "fast_pdf_extractor_ffi"
 crate-type = ["cdylib"]
 
 [dependencies]
-romapdf = { path = "../.." }
+fast-pdf-extractor = { path = "../.." }
 
 [profile.release]
 opt-level = 3
