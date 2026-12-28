@@ -4,6 +4,7 @@
   markdown.py score TRUTH OUT...            scores of one or more runs
   markdown.py page PDFS DOC N OUTDIR        picture of page N and what we give for it, to look at
   markdown.py time TOOL PDFS SPLIT          seconds and pages over a split of PDFS/index.tsv
+  markdown.py share PDFS SPLIT              pages whose blocks hold less (or much more) than the plain text: lost words
   markdown.py pmc DIR N SEED                headings and paragraphs against the XML of PMC articles (one per folder)
 
 TOOL is ours, pymupdf4llm or markitdown (the last two only for comparison).
@@ -356,6 +357,34 @@ def timing(tool, pdfs, split):
     print(f"{tool} {split}: {pages} pages in {total:.2f} s ({pages / max(total, 1e-9):.0f} pages/s), {failed} failed")
 
 
+def share(pdfs, split):
+    """Letters of all blocks, headers and footers too, against those of the
+    plain text, page by page."""
+    import fast_pdf_extractor as f
+
+    letters = lambda t: sum(c.isalnum() for c in t)
+    total, lost, worst = 0, 0, []
+    for r in [l.rstrip("\n").split("\t") for l in open(os.path.join(pdfs, "index.tsv"))][1:]:
+        if split not in (r[6], "all"):
+            continue
+        data = open(os.path.join(pdfs, r[0]), "rb").read()
+        plain = [letters(p) for p in f._read(data, f._TEXT, 0)[0].split("\f")]
+        have = collections.Counter()
+        for b in json.loads(f._read(data, f._BLOCKS, 0)[0])["blocks"]:
+            # A paragraph or table that goes on counts where it starts: so sum up over pages.
+            have[b["page"]] += letters(b["text"]) + letters(b.get("marker", "")) + sum(letters(c) for row in b.get("rows", []) for c in row)
+        whole, got = sum(plain), sum(have.values())
+        total += whole
+        lost += max(0, whole - got)
+        if whole > 200 and not 0.9 <= got / whole <= 1.1:
+            # The pages that are short even with what their neighbours hold.
+            pages = [k + 1 for k, n in enumerate(plain) if n > 200 and sum(have[j] for j in (k - 1, k)) < 0.7 * n]
+            worst.append((got / whole, r[0], pages[:8]))
+    print(f"{split}: {100 * lost / max(total, 1):.2f}% of letters lost")
+    for share_, name, pages in sorted(worst):
+        print(f"{share_:6.2f} {name} pages {pages}")
+
+
 def article(xml):
     """Headings and paragraphs of the body of a JATS article, and every title
     it has anywhere (to tell a false heading)."""
@@ -472,5 +501,7 @@ if __name__ == "__main__":
         timing(*a)
     elif what == "pmc":
         pmc(*a)
+    elif what == "share":
+        share(*a)
     else:
         sys.exit(__doc__)

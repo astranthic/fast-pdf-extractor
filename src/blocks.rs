@@ -732,6 +732,10 @@ fn assemble(l: &Layout, sheets: Vec<Sheet>, stats: &Stats) -> Vec<Draft> {
                 open = false;
                 continue;
             }
+            // A rule drawn with dots or dashes says nothing.
+            if line.text.len() >= 4 && line.text.chars().all(|c| matches!(c, '.' | '·' | '…' | '_' | '-' | '—' | '–' | '=' | '*' | ' ')) {
+                continue;
+            }
             if margin[k] > 0 {
                 let kind = if margin[k] == 1 { Kind::Header } else { Kind::Footer };
                 let mut d = Draft::new(kind, number, line, region);
@@ -828,7 +832,13 @@ fn assemble(l: &Layout, sheets: Vec<Sheet>, stats: &Stats) -> Vec<Draft> {
             // Right-to-left text is put in order letter by letter: its bullet
             // is at one end of it.
             let turned = line.rtl && (line.text.starts_with("• ") || line.text.ends_with(" •"));
-            if marker.is_some() || glued || turned {
+            // "(a) and\n(b) in 7.53": a full line of running text goes on, whatever
+            // the next one starts with.
+            let wrapped = marker.as_ref().is_some_and(|m| !m.1)
+                && out.last().is_some_and(|d| {
+                    open && d.b.kind == Kind::Paragraph && d.full && d.last.region == line.region && (d.last.x0 - line.x0).abs() < 0.5 * line.size && line.y - d.last.y < 1.3 * stats.leading && !d.b.text.ends_with(['.', ':', ';', '!', '?'])
+                });
+            if !wrapped && (marker.is_some() || glued || turned) {
                 let mut d = Draft::new(Kind::ListItem, number, line, region);
                 match marker {
                     Some((m, bullet)) => {

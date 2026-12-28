@@ -27,8 +27,7 @@ T Published 2001–2003 | 79 | 36 (46%) | 43 (54%) |
 T Include a US Author | 56 | 35 (63%) | 21 (38%) | 6.4 (2.0 to 21.9)
 T No US Authors | 29 | 6 (21%) | 23 (79%) |
 P Whether a trial's dataset was made publicly ... in Table 2. A similar result was
-P To confirm that these findings were not dependent ... rate remained significant in this
-P lower-profile subset, independent of other covariates ... 19 to 146%, p = 0.005).
+P To confirm that these findings were not dependent ... 19 to 146%, p = 0.005).
 P Lastly, we performed exploratory analysis ... these trends would be more clear.
 P Figure 1. Distribution of 2004–2005 citation counts
 P Table 2. Multivariate regression on citation count for 85 publications
@@ -377,7 +376,7 @@ H2 Extreme Construction and Lending
 P Seeds of the storm were sown during ... manufacturers of construction-related products.
 P With plentiful land and labor, Texas ... homes than salary incomes permitted.
 P Rising home prices fueled consumer spending ... national consumer spending spree.
-P The concept of spending wealth from rising ... the country were from a
+P The concept of spending wealth from rising ... spending began to slow.
 P In early 2007, uncertainty about the true ... the risk of price declines.
 P Lenders pulled back from real estate investments ... nonresidential—is on hold.
 P The adjustment in housing and credit markets isn't over.
@@ -470,8 +469,7 @@ H2 FORESTS
 P The value of forests is estimated for ... by the following equation:
 P where Rt is the rent for year ... are calculated as:
 P where πt denotes unit rents, equal to ... on FAO's Forest Resource Assessment 2020.
-P The value of non-timber forest ecosystem services ... analysis conducted for CWON 2021, updates the database
-P of non-timber forest ecosystem services values, ... relied on opportunity cost values.
+P The value of non-timber forest ecosystem services ... relied on opportunity cost values.
 P Key datasets used to estimate non-timber forest ... of forest around the globe.
 P The annual value of non-timber forest ecosystem ... by the following equation:
 P where S is the sum of per ... cover in the future.
