@@ -88,6 +88,9 @@ for table in fast_pdf_extractor.tables("paper.pdf"):
 
 From a terminal, without writing code: `python -m fast_pdf_extractor paper.pdf > paper.txt`
 
+**Fill a structure:** `extract("invoice.pdf", structure=Invoice)` takes a Pydantic class or a JSON Schema and returns it filled
+with values copied from the PDF. It needs a model of your own: [how](bindings/python/README.md#fill-a-structure).
+
 ### Node.js
 
 Save as `read.mjs` and run `node read.mjs`.

@@ -2,6 +2,15 @@
 
 What changes for people who use romapdf. The newest is on top; [semver](https://semver.org) applies.
 
+## Unreleased
+
+### Fill a structure (Python)
+- `extract(pdf, structure=X)`: `X` is a Pydantic model class or a JSON Schema; the result has `.data`, `.missing`, `.sources`
+  and, with `markdown=True`, `.data_markdown`. Values are copied from the document. The model is a folder you give
+  (`model=` or `FAST_PDF_EXTRACTOR_MODEL`); it runs on the processor with onnxruntime.
+- `fast_pdf_extractor.fields.Table` for a table as printed; `pdf_tool(structure=X)` for LangChain.
+- `structure=` takes the place of `questions=`, which was never released.
+
 ## 0.4.0 - 2026-12-28
 
 ### New name
