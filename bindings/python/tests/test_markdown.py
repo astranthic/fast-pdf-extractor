@@ -106,6 +106,22 @@ class Markdown(unittest.TestCase):
         self.assertIn("This line was read from a picture of the page and it goes on here.", out)
         self.assertIn("# A SCANNED HEADING", out)
 
+    def test_tables_without_captions_and_over_pages(self):
+        def rows(y, items):
+            return [("F", 10, x, y + 16 * k, c) for k, row in enumerate(items) for x, c in zip((72, 250, 350), row)]
+
+        head = ("Item", "Qty", "Price")
+        first = [head] + [("Part number %d" % k, str(k), "%d.50" % (k * 3)) for k in range(1, 8)]
+        second = [head] + [("Part number %d" % k, str(k), "%d.50" % (k * 3)) for k in range(8, 12)]
+        data = pdf(rows(560, first), rows(80, second))
+        tables = [b for b in blocks(data) if b["kind"] == "table"]
+        self.assertEqual(len(tables), 1, tables)
+        self.assertEqual(len(tables[0]["rows"]), 12)
+        self.assertEqual(tables[0]["header"], 1)
+        self.assertIn("| Item | Qty | Price |\n| --- | --- | --- |\n| Part number 1 | 1 | 3.50 |", markdown(data))
+        found = fast_pdf_extractor.tables(data)
+        self.assertEqual([(t.page, t.label, t.caption) for t in found], [(1, "", ""), (2, "", "")])
+
     def test_nothing_breaks(self):
         self.assertEqual(markdown(pdf([])), "\n")
         self.assertIsNone(fast_pdf_extractor.extract(pdf([])).markdown)
