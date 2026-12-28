@@ -477,7 +477,17 @@ fn order(mut lines: Vec<Line>, gutters: &[Gutter], right_first: bool, depth: usi
         let mut b: Vec<f32> = lines.iter().map(|l| l.x1).collect();
         a.sort_by(f32::total_cmp);
         b.sort_by(f32::total_cmp);
-        let region = Region { x0: a[a.len() / 20], x1: b[b.len() - 1 - b.len() / 20] };
+        // Where most lines start, if many do: headings may stand further out.
+        let (mut left, mut most, mut from) = (a[a.len() / 20], 0, 0);
+        for k in 0..a.len() {
+            while a[k] - a[from] > 1.0 {
+                from += 1;
+            }
+            if k - from + 1 > most {
+                (most, left) = (k - from + 1, if (k - from + 1) * 10 >= a.len() * 4 { a[from] } else { left });
+            }
+        }
+        let region = Region { x0: left, x1: b[b.len() - 1 - b.len() / 20] };
         let id = regions.len() as u32;
         regions.push(region);
         out.extend(lines.into_iter().map(|l| Line { region: id, ..l }));

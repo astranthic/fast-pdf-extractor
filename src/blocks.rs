@@ -239,6 +239,12 @@ fn pattern(t: &str) -> String {
             digits = false;
         }
     }
+    // The same head with and without the page number set beside it.
+    for end in ["page0of0", "page0", "|0"] {
+        if o.len() > end.len() && o.ends_with(end) {
+            o.truncate(o.len() - end.len());
+        }
+    }
     o
 }
 
@@ -292,7 +298,7 @@ fn margins(sheets: &[Sheet], stats: &Stats) -> Vec<Vec<u8>> {
         let repeated = pages.len() >= need && !key.is_empty();
         let number = page_number(&l.text) && if *side == 1 { l.y < 0.1 * sheets[*p].height } else { l.y > 0.9 * sheets[*p].height };
         // A running title that changes: the page number beside it, at a height used all through.
-        let running = sheets.len() > 6
+        let running = sheets.len() > 4
             && places[&(*side, *y)] * 2 > sheets.len()
             && (l.text.split_whitespace().next().is_some_and(page_number) || l.text.split_whitespace().next_back().is_some_and(page_number))
             && l.text.len() < 120;
