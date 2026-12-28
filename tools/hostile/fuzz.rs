@@ -48,8 +48,15 @@ fn read(d: &[u8], hash: &mut DefaultHasher) -> Result<(), String> {
     let made = blocks::blocks(&l);
     blocks::json(&l, &made).hash(hash);
     markdown::markdown(&made).hash(hash);
-    // Lines as OCR would give them, wild numbers and all.
-    let wild = format!("0\t{}\t{}\t{}\t{}\t{}\n", d.len(), d.len() % 977, -1e38, 1e38, String::from_utf8_lossy(&d[..d.len().min(300)]));
+    // Lines as OCR would give them: wild numbers, and words that lists, tables,
+    // headings and right-to-left text are made of.
+    const PIECES: [&str; 16] = ["•", "1.", "(a)", "العربية", "中文。", "Table 1.", "....", "self-", "§ 3", "12,50", "|", "*word*", "the end.", "CHAPTER", "[1]", "___"];
+    let mut wild = format!("0\t{}\t{}\t{}\t{}\t{}\n", d.len(), d.len() % 977, -1e38, 1e38, String::from_utf8_lossy(&d[..d.len().min(300)]));
+    for (k, c) in d.chunks_exact(8).take(400).enumerate() {
+        let (x, y) = (c[0] as f32 * 2.5, c[1] as f32 * 3.0 + (k % 7) as f32);
+        let text: Vec<&str> = c[4..].iter().take(1 + c[3] as usize % 4).map(|&b| PIECES[b as usize % PIECES.len()]).collect();
+        wild += &format!("0\t{x}\t{y}\t{}\t{}\t{}\n", x + c[2] as f32 * 2.0, y + 6.0 + (c[3] % 24) as f32, text.join(" "));
+    }
     let mut l = l;
     blocks::add_lines(&mut l, &wild);
     markdown::markdown(&blocks::blocks(&l)).hash(hash);
