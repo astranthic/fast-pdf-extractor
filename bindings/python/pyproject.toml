@@ -21,8 +21,10 @@ classifiers = [
 [project.optional-dependencies]
 ocr = ["fast-pdf-extractor-ocr", "numpy", "onnxruntime>=1.17", "pillow>=10"]
 structured = ["romaparse"]
-questions = ["romaskim"]
-all = ["fast-pdf-extractor[ocr,structured,questions]"]
+structure = ["numpy", "onnxruntime>=1.17", "tokenizers>=0.15"]
+pydantic = ["pydantic>=2"]
+langchain = ["langchain-core>=0.3", "pydantic>=2"]
+all = ["fast-pdf-extractor[ocr,structured,structure,pydantic,langchain]"]
 
 [project.urls]
 Homepage = "https://astranthic.github.io/fast-pdf-extractor/"

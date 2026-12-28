@@ -10,8 +10,12 @@ More than text, one or several at once:
     extract("paper.pdf", markdown=True).markdown
     extract("scan.pdf", ocr=True).text                          # needs fast-pdf-extractor[ocr]
     extract("paper.pdf", structured=True).structure             # needs fast-pdf-extractor[structured]
-    extract("paper.pdf", questions=["Who paid?"]).answers       # needs fast-pdf-extractor[questions]
+    extract("invoice.pdf", structure=Invoice, model=folder).data   # needs fast-pdf-extractor[structure]
+
+`structure=` takes a Pydantic class or a JSON Schema; the values are copied from
+the document, what it does not have is listed in `.missing`.
 """
+
 from __future__ import annotations
 
 import ctypes
@@ -25,7 +29,7 @@ from pathlib import Path
 from typing import Any, BinaryIO, Dict, Iterable, Iterator, List, Optional, Sequence, Tuple, Union
 
 __version__ = "0.4.0"
-__all__ = ["Answer", "Document", "Found", "PDFError", "Table", "extract", "extract_many", "tables"]
+__all__ = ["Document", "PDFError", "Source", "Table", "extract", "extract_many", "pdf_tool", "tables"]
 
 Source = Union[str, "os.PathLike[str]", bytes, bytearray, memoryview, BinaryIO]
 
@@ -35,23 +39,18 @@ class PDFError(ValueError):
 
 
 @dataclass(frozen=True)
-class Found:
-    """A sentence (or a row of a table) of the document."""
+class Source:
+    """Where a value of a structure was copied from."""
 
+    page: Optional[int]
+    """Page number, from 1; None if it could not be told."""
+    start: Optional[int]
+    """With `end`: the place in `Document.text`; None if the words are not in one piece there."""
+    end: Optional[int]
     text: str
-    page: int
-    """Page number, from 1."""
-    bbox: Tuple[float, float, float, float]
-    """x0, y0, x1, y1 in points, from the top left corner of the page."""
+    """The words as the model read them."""
     score: float
-    """From 0 to 1: how surely it answers the question."""
-
-
-@dataclass(frozen=True)
-class Answer:
-    question: str
-    found: List[Found]
-    """The best first; empty if nothing in the document answers."""
+    """From 0 to 1: how sure the model was of this place."""
 
 
 @dataclass(frozen=True)
@@ -65,10 +64,25 @@ class Document:
     """With `markdown=True`: headings, lists and tables as Markdown."""
     structure: Optional[Dict[str, Any]] = field(default=None, repr=False)
     """With `structured=True`: title, authors, sections, references and so on."""
-    answers: Optional[List[Answer]] = field(default=None, repr=False)
-    """With `questions=[...]`: one answer for each, in the same order."""
+    data: Any = field(default=None, repr=False)
+    """With `structure=`: an instance of the class, or a dict for a JSON Schema. See `valid`."""
+    values: Optional[Dict[str, Any]] = field(default=None, repr=False)
+    """The same as `data`, as plain dicts and lists."""
+    missing: Optional[List[str]] = field(default=None, repr=False)
+    """Fields (paths such as "total" or "items[2].price") that the document does not have."""
+    sources: Optional[Dict[str, Source]] = field(default=None, repr=False)
+    """For the paths that were found: where each value was copied from."""
+    errors: Optional[List[str]] = field(default=None, repr=False)
+    """Why `data` could not be validated (a required field not found, for example)."""
+    data_markdown: Optional[str] = field(default=None, repr=False)
+    """With `structure=` and `markdown=True`: the filled structure as Markdown."""
     ocr_pages: Tuple[int, ...] = ()
     """With `ocr=True`: the pages (from 1) that were read from their picture."""
+
+    @property
+    def valid(self) -> Optional[bool]:
+        """With `structure=`: False if `data` was built without validation (see `errors`)."""
+        return None if self.errors is None else not self.errors
 
     @property
     def pages(self) -> List[str]:
@@ -193,7 +207,8 @@ def extract(
     markdown: bool = False,
     ocr: bool = False,
     structured: bool = False,
-    questions: Optional[Sequence[str]] = None,
+    structure: Any = None,
+    model: Union[str, "os.PathLike[str]", None] = None,
     threads: int = 0,
 ) -> Document:
     """Reads the text of a PDF: a path, its bytes, or a file opened in binary mode.
@@ -201,19 +216,25 @@ def extract(
     `markdown`: also as Markdown, with headings, lists and tables.
     `ocr`: pages that are only a picture (scans) are read too.
     `structured`: also title, authors, sections, references and so on.
-    `questions`: also the sentences that answer each of them.
+    `structure`: a Pydantic model class or a JSON Schema (a dict) to be filled
+    from the document: `.data`, `.missing`, `.sources`. A value is copied or left
+    out, never made up. If a required field is missing, `.valid` is False and
+    `.data` is built without validation (`model_construct`).
+    `model`: the folder of the model that fills it, or the environment variable
+    FAST_PDF_EXTRACTOR_MODEL.
     `threads=0` picks a number that fits the size of the document. Raises
     `PDFError` if it is not a readable PDF, `OSError` if the file cannot be
     opened, `ImportError` if an option needs a part that is not installed.
     """
-    if isinstance(questions, str):
-        raise TypeError("questions must be a list of questions")
-    if not (markdown or ocr or structured or questions is not None):
+    if model is not None and structure is None:
+        raise TypeError("model= is used together with structure=")
+    if not (markdown or ocr or structured or structure is not None):
         return Document(*_read(source, _TEXT, threads))
     # Before any work: is everything there?
     reader = _part("._ocr", "ocr") if ocr else None
     parser = _part("romaparse", "structured") if structured else None
-    finder = _part("romaskim", "questions") if questions else None
+    filler = _part("._structure", "structure") if structure is not None else None
+    weights = _part("._model", "structure").load(model, threads) if filler else None
 
     data = _bytes(source)
     text, count = _read(data, _TEXT, threads)
@@ -223,15 +244,27 @@ def extract(
         for page, own in _by_page(lines).items():
             pages[page] = "\n".join(own) + "\n"
         text = "\f".join(pages)
-    blocks = _read(data, _BLOCKS, threads, lines)[0] if parser or finder else ""
+    blocks = _read(data, _BLOCKS, threads, lines)[0] if parser else ""
+    marked = _read(data, _MARKDOWN, threads, lines)[0] if markdown or filler else None
+    filled = filler.fill(structure, text, marked, weights) if filler else None
     return Document(
         text,
         count,
-        markdown=_read(data, _MARKDOWN, threads, lines)[0] if markdown else None,
+        markdown=marked if markdown else None,
         structure=parser.parse(data, lines=lines or None, blocks=blocks, threads=threads) if parser else None,
-        answers=_answers(finder, list(questions), json.loads(blocks), threads) if finder else [] if questions is not None else None,
         ocr_pages=tuple(p + 1 for p in ocr_pages),
+        data=filled.data if filled else None,
+        values=filled.values if filled else None,
+        missing=filled.missing if filled else None,
+        sources=filled.sources if filled else None,
+        errors=filled.errors if filled else None,
+        data_markdown=filler.to_markdown(filled) if filled and markdown else None,
     )
+
+
+def pdf_tool(structure: Any, **options: Any) -> Any:
+    """A LangChain tool that reads a PDF into `structure` (see `_langchain.pdf_tool` for the options)."""
+    return _part("._langchain", "langchain").pdf_tool(structure, **options)
 
 
 def _by_page(lines: str) -> Dict[int, List[str]]:
@@ -240,29 +273,6 @@ def _by_page(lines: str) -> Dict[int, List[str]]:
         page, _, _, _, _, text = row.split("\t", 5)
         out.setdefault(int(page), []).append(text)
     return out
-
-
-def _answers(finder: Any, questions: List[str], blocks: Dict[str, Any], threads: int) -> List[Answer]:
-    units: List[Tuple[str, int, Tuple[float, float, float, float]]] = []
-    for b in blocks["blocks"]:
-        if b["kind"] in ("header", "footer"):
-            continue
-        if b["kind"] == "table":
-            # A row alone says little: it is read with the headings of its columns.
-            top = b["rows"][b["header"] - 1] if b["header"] else []
-            for row in b["rows"][b["header"]:]:
-                cells = [f"{h}: {c}" if h and k else c for k, (h, c) in enumerate(zip(top or [""] * len(row), row)) if c]
-                if cells:
-                    units.append(("; ".join(cells), b["page"], tuple(b["bbox"])))
-            continue
-        for s in b.get("sentences") or [b]:
-            units.append((s["text"], b["page"], tuple(s["bbox"])))
-    # Scraps of formulas answer nothing.
-    units = [u for u in units if sum(c.isalnum() for c in u[0]) > 3]
-    found = finder.find(questions, [u[0] for u in units], threads=threads) if units else [[] for _ in questions]
-    return [
-        Answer(q, [Found(units[k][0], units[k][1] + 1, units[k][2], score) for k, score in best]) for q, best in zip(questions, found)
-    ]
 
 
 def tables(source: Source, *, threads: int = 0) -> List[Table]:
