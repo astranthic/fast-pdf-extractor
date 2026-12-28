@@ -898,7 +898,7 @@ fn goes_on(d: &Draft, line: &Line, column: (f32, f32), stats: &Stats, same_row: 
             return false;
         }
         // Back from beside a drop cap to where the first line started.
-        let back = p.x0 > d.first_x0 + 0.9 * size && (line.x0 - d.first_x0).abs() < 0.5 * size;
+        let back = lower && p.x0 > d.first_x0 + 0.9 * size && (line.x0 - d.first_x0).abs() < 0.5 * size;
         if d.lines > 1 && line.x0 < p.x0 - 0.9 * size && !(d.lines == 2 && d.indented) && !back {
             return false;
         }
