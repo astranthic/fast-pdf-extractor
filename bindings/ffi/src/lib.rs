@@ -5,6 +5,8 @@
 
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
+mod scan;
+
 /// What came of a call: a text (or JSON), or the reason why there is none.
 pub struct Reply {
     data: String,

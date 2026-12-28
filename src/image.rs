@@ -81,9 +81,68 @@ pub fn image(doc: &Doc, num: u32) -> Option<Image> {
     done("png", png(&out, w, h, out_parts))
 }
 
+/// Raw samples as 8-bit grey, `w * h` of them; `stencil`: an image mask.
+pub(crate) fn gray(doc: &Doc, dict: &[u8], data: &[u8], w: usize, h: usize, stencil: bool) -> Option<Vec<u8>> {
+    let int = |k: &[u8]| doc.get(dict, k).and_then(lex::num).unwrap_or(0.0).max(0.0) as usize;
+    let bits = if stencil { 1 } else { int(b"BitsPerComponent") };
+    if !matches!(bits, 1 | 2 | 4 | 8 | 16) {
+        return None;
+    }
+    let space = if stencil { Space::Gray } else { Space::read(doc, doc.get(dict, b"ColorSpace").unwrap_or(b"/DeviceGray"), 0) };
+    let n = space.parts();
+    let row = w.checked_mul(n * bits)?.div_ceil(8);
+    if !doc.spend(16 * row.saturating_mul(h).saturating_sub(data.len())) {
+        return None;
+    }
+    let flip = doc.get(dict, b"Decode").and_then(|a| lex::array(a).next().and_then(lex::num)).is_some_and(|v| v >= 1.0);
+    let top = ((1u32 << bits) - 1) as f32;
+    let luma = |c: [u8; 3]| ((77 * c[0] as u32 + 150 * c[1] as u32 + 29 * c[2] as u32) >> 8) as u8;
+    let mut out = vec![0u8; w * h];
+    let mut s = vec![0f32; n];
+    // One part of up to 8 bits: every value is looked up.
+    let table: Option<Vec<u8>> = (n == 1 && bits <= 8).then(|| {
+        (0..1u32 << bits)
+            .map(|v| {
+                let v = match space {
+                    Space::Table(..) => v as f32,
+                    _ if flip => 1.0 - v as f32 / top,
+                    _ => v as f32 / top,
+                };
+                luma(space.rgb(&[v]))
+            })
+            .collect()
+    });
+    for (y, out) in out.chunks_exact_mut(w).enumerate() {
+        let line = data.get(y * row..).unwrap_or(b"");
+        let sample = |i: usize| match bits {
+            8 => line.get(i).copied().unwrap_or(0) as u32,
+            16 => (line.get(2 * i).copied().unwrap_or(0) as u32) << 8 | line.get(2 * i + 1).copied().unwrap_or(0) as u32,
+            b => line.get(i * b / 8).copied().unwrap_or(0) as u32 >> (8 - b - i * b % 8) & ((1 << b) - 1),
+        };
+        match &table {
+            Some(t) if bits == 8 => out.iter_mut().zip(line).for_each(|(o, &v)| *o = t[v as usize]),
+            Some(t) => out.iter_mut().enumerate().for_each(|(x, o)| *o = t[sample(x) as usize]),
+            None => {
+                for (x, o) in out.iter_mut().enumerate() {
+                    for (k, s) in s.iter_mut().enumerate() {
+                        let v = sample(x * n + k) as f32;
+                        *s = match space {
+                            Space::Table(..) => v,
+                            _ if flip => 1.0 - v / top,
+                            _ => v / top,
+                        };
+                    }
+                    *o = luma(space.rgb(&s));
+                }
+            }
+        }
+    }
+    Some(out)
+}
+
 /// Viewers take the inks of a CMYK JPEG with Adobe's mark as inverted; a PDF
 /// says itself whether they are. Without the mark they are taken as they are.
-fn plain_cmyk(mut b: Vec<u8>) -> Vec<u8> {
+pub(crate) fn plain_cmyk(mut b: Vec<u8>) -> Vec<u8> {
     let (mut i, mut mark, mut inks) = (2, None, 0);
     while i + 9 < b.len() && b[i] == 0xff {
         let n = 2 + u16::from_be_bytes([b[i + 2], b[i + 3]]) as usize;
@@ -196,7 +255,7 @@ impl Space {
 }
 
 /// Fax data in the smallest TIFF file that holds it.
-fn fax(doc: &Doc, data: &[u8], parms: &[u8], w: usize, h: usize) -> Vec<u8> {
+pub(crate) fn fax(doc: &Doc, data: &[u8], parms: &[u8], w: usize, h: usize) -> Vec<u8> {
     let int = |k: &[u8], d: i32| doc.get(parms, k).and_then(lex::num).map_or(d, |v| v as i32);
     let k = int(b"K", 0);
     let black1 = doc.get(parms, b"BlackIs1").is_some_and(|v| v.starts_with(b"true"));
