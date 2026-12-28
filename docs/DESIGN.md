@@ -15,7 +15,10 @@ One idea runs through everything: **do only what the text needs, and do it while
 | `layout.rs` | Every character with place, size, font, colour; lines, boxes, pictures | a second, plain interpreter: no unsafe, no windows; the text path stays untouched |
 | `nav.rs` | Bookmarks, links, hidden layers, structure tags | |
 | `outline.rs`, `shape.rs` | What a glyph looks like, and so what it is | reads TrueType, CFF and Type 1 outlines; a 127,000-weight network (`data/shape.bin`) names glyphs the file does not name, or names wrongly |
-| `table.rs` | Tables from captions, ruling lines and white strips | |
+| `table.rs` | Tables from captions, ruling lines and white strips; without a caption from grids, lines of one width and words that stand under each other | a false table is worse than a missed one |
+| `blocks/page.rs` | One page: words, lines, columns, reading order | gutters are strips of white with long lines (or a bulleted list) on both sides |
+| `blocks.rs`, `blocks/text.rs` | The document: running heads by repetition, headings, lists, paragraphs across columns and pages, sentences | pages on all cores; only what goes over pages is joined afterwards |
+| `markdown.rs` | Blocks as GitHub Markdown | escapes only what would be misread |
 | `image.rs` | Pictures as files | own PNG writer |
 | `main.rs` | Command line, memory map | writes the threads' buffers without joining them |
 | `prof.rs` | Timers and a sampling profiler (`--cfg prof`) | needed because `perf` is locked on this machine |
