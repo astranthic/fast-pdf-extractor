@@ -246,6 +246,10 @@ pub struct Gutter {
     long_right: u32,
     /// Lines that start with a bullet: a list is a column, short as it may be.
     listed: u32,
+    /// Rows where both sides stand on one baseline.
+    level: u32,
+    /// One side is a sidebar: narrow, with a run of lines of its own.
+    aside: bool,
     group: u32,
 }
 
@@ -262,6 +266,9 @@ impl Gutter {
         let apart = |w: &[Word]| w[1].x0 - w[0].x1 > 2.2 * size;
         let from = row[..k].windows(2).rposition(apart).map_or(0, |i| i + 1);
         let to = row[k..].windows(2).position(apart).map_or(row.len(), |i| k + i + 1);
+        if let (Some(a), Some(b)) = (row[from..k].first(), row[k..to].first()) {
+            self.level += ((a.y - b.y).abs() < 0.12 * size) as u32;
+        }
         for (side, part) in [(false, &row[from..k]), (true, &row[k..to])] {
             let (Some(a), Some(b)) = (part.first(), part.last()) else { continue };
             let chars: usize = part.iter().take(8).map(|w| w.text.len()).sum();
@@ -333,7 +340,7 @@ fn gutters(rows: &[Vec<Word>], size: f32) -> Vec<Gutter> {
         for w in row {
             let (a, b) = (end.max(from), w.x0.min(to));
             if end > f32::MIN && b - a >= least && open.len() < 24 && !open.iter().any(|g| g.x0.max(a) + least <= g.x1.min(b)) {
-                let mut g = Gutter { x0: a, x1: b, top: y, bottom: y, left: 0, right: 0, long_left: 0, long_right: 0, listed: 0, group: 0 };
+                let mut g = Gutter { x0: a, x1: b, top: y, bottom: y, left: 0, right: 0, long_left: 0, long_right: 0, listed: 0, level: 0, aside: false, group: 0 };
                 g.count(row, size);
                 // Columns may start higher on one side.
                 for up in rows[..i].iter().rev() {
@@ -355,25 +362,31 @@ fn gutters(rows: &[Vec<Word>], size: f32) -> Vec<Gutter> {
     done.retain(|g| g.left + g.right > 0);
     done.sort_by(|a, b| a.x0.total_cmp(&b.x0));
     done.truncate(2000);
-    let mut sums: Vec<[u32; 5]> = Vec::new();
+    let mut sums: Vec<[u32; 6]> = Vec::new();
     let mut end = f32::MIN;
     let mut start = f32::MIN;
     for g in &mut done {
         if g.mid() > end || g.mid() - start > 3.0 * size {
-            sums.push([0; 5]);
+            sums.push([0; 6]);
             (start, end) = (g.mid(), g.x1);
         }
         g.group = sums.len() as u32 - 1;
         let s = &mut sums[g.group as usize];
         // Strips that look at the same rows again say nothing new.
-        *s = [s[0].max(g.left), s[1].max(g.right), s[2].max(g.long_left), s[3].max(g.long_right), s[4].max(g.listed)];
+        *s = [s[0].max(g.left), s[1].max(g.right), s[2].max(g.long_left), s[3].max(g.long_right), s[4].max(g.listed), s[5].max(g.level)];
         end = end.max(g.x1);
     }
-    done.retain(|g| {
-        let [l, r, ll, lr, listed] = sums[g.group as usize];
+    done.retain_mut(|g| {
+        let [l, r, ll, lr, listed, level] = sums[g.group as usize];
         let (left, right) = (ll >= 3 && 2 * ll >= l, lr >= 3 && 2 * lr >= r);
         // Prose on both sides, or prose beside a bulleted list.
-        l >= 3 && r >= 3 && (left && right || (left || right) && listed >= 5)
+        if l >= 3 && r >= 3 && (left && right || (left || right) && listed >= 5) {
+            return true;
+        }
+        // Or beside a sidebar, whose lines keep their own baselines: labels of
+        // a table or a list stand level with what they name.
+        g.aside = l >= 5 && r >= 5 && (left || right) && 5 * level <= l.min(r) && g.x1 - g.x0 >= 1.1 * size && sidebar(rows, g, right, size);
+        g.aside
     });
     // Two gutters are a column apart at least: of two closer ones the lesser is
     // the space behind list numbers or between the cells of a table.
@@ -389,6 +402,47 @@ fn gutters(rows: &[Vec<Word>], size: f32) -> Vec<Gutter> {
         }
     }
     kept
+}
+
+/// Is the side of the strip away from the prose a narrow column of words? If
+/// so, the strip starts and ends where that column and the prose do: a short
+/// line further up or down (a heading, the end of a title) is no part of them.
+fn sidebar(rows: &[Vec<Word>], g: &mut Gutter, on_left: bool, size: f32) -> bool {
+    let mid = g.mid();
+    let (mut narrow, mut wide, mut words, mut letters) = (0.0f32, 0.0f32, 0, 0);
+    let (mut end, mut last) = (f32::MIN, f32::MIN);
+    // The run of lines that leads up to the prose.
+    let (mut first, mut above, mut before, mut both) = (f32::MIN, f32::MIN, size, false);
+    for row in rows {
+        let Some(y) = row.first().map(|w| w.y).filter(|&y| y >= g.top - 0.1 && y <= g.bottom + 0.1) else { continue };
+        let k = row.partition_point(|w| w.x0 < mid);
+        let (side, other) = if on_left { (&row[..k], &row[k..]) } else { (&row[k..], &row[..k]) };
+        if !both {
+            let tall = row.first().map_or(size, |w| w.size.max(size));
+            if y - above > 2.2 * tall.max(before) {
+                first = y;
+            }
+            (above, before) = (y, tall);
+            both = !side.is_empty() && !other.is_empty();
+        }
+        if let (Some(a), Some(b)) = (side.first(), side.last()) {
+            narrow = narrow.max(b.x1 - a.x0);
+            for w in side {
+                words += 1;
+                letters += w.text.chars().any(char::is_alphabetic) as u32;
+            }
+            // It goes on below the prose only line by line.
+            if !other.is_empty() || y - last < 2.2 * size {
+                last = y;
+            }
+        }
+        if let (Some(a), Some(b)) = (other.first(), other.last()) {
+            wide = wide.max(b.x1 - a.x0);
+            end = end.max(y);
+        }
+    }
+    (g.top, g.bottom) = (first.max(g.top), end.max(last));
+    narrow < 0.5 * wide && words >= 8 && 2 * letters > words
 }
 
 /// Two columns of tables: lines across that all end before a strip, others
@@ -408,7 +462,7 @@ fn ruled_gutters(shapes: &[Shape], width: f32, out: &mut Vec<Gutter>) {
     }
     let top = rules.iter().fold(f32::MAX, |m, r| m.min(r[1]));
     let bottom = rules.iter().fold(f32::MIN, |m, r| m.max(r[1]));
-    out.push(Gutter { x0, x1, top: top - 24.0, bottom: bottom + 12.0, left: 9, right: 9, long_left: 9, long_right: 9, listed: 0, group: 0 });
+    out.push(Gutter { x0, x1, top: top - 24.0, bottom: bottom + 12.0, left: 9, right: 9, long_left: 9, long_right: 9, listed: 0, level: 0, aside: false, group: 0 });
 }
 
 fn make_line(mut words: Vec<Word>, chars: &[Char]) -> Line {
@@ -501,8 +555,8 @@ fn order(mut lines: Vec<Line>, gutters: &[Gutter], right_first: bool, depth: usi
     let mid = g.mid();
     let across = |l: &Line| l.x0 < mid && l.x1 > mid;
     // From the last line across above the strip to the first one below it.
-    let above = lines.iter().filter(|l| across(l) && l.y < g.top + 0.3 * l.size).fold(f32::MIN, |m, l| m.max(l.y));
-    let below = lines.iter().filter(|l| across(l) && l.y > g.bottom - 0.3 * l.size && l.y > above).fold(f32::MAX, |m, l| m.min(l.y));
+    let above = lines.iter().filter(|l| across(l) && l.y < g.top + 0.3 * l.size || g.aside && l.y < g.top - 0.5 * l.size).fold(f32::MIN, |m, l| m.max(l.y));
+    let below = lines.iter().filter(|l| across(l) && l.y > g.bottom - 0.3 * l.size && l.y > above || g.aside && l.y > g.bottom + 0.5 * l.size).fold(f32::MAX, |m, l| m.min(l.y));
     let n = lines.len();
     let mut parts: [Vec<Line>; 4] = Default::default();
     for l in lines {
