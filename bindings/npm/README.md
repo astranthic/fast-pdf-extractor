@@ -14,8 +14,14 @@ const { text, pages, pageCount } = await extract(await readFile("paper.pdf"));
 ```
 
 `extract` takes the bytes of a PDF: a `Buffer`, `Uint8Array`, `ArrayBuffer`, `Blob`, a `File` from a form, or a `fetch` response. It
-rejects with `PDFError` if the file is not a readable PDF. `tables(source)` finds the tables that have a caption such as "Table 3".
+rejects with `PDFError` if the file is not a readable PDF. `tables(source)` finds the tables, with a caption such as "Table 3" or without.
 TypeScript types are included, and `require("fast-pdf-extractor")` works too.
+
+With `{ markdown: true }` the result also has `markdown`: headings, lists and tables as Markdown, for notes, search and language models.
+
+```js
+const { markdown } = await extract(file, { markdown: true });
+```
 
 ## Next.js
 

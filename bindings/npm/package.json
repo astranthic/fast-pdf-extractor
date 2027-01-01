@@ -1,6 +1,6 @@
 {
   "name": "fast-pdf-extractor",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Very fast PDF text extraction (PDF to text) for Node.js, Next.js and the browser",
   "license": "MIT",
   "type": "module",

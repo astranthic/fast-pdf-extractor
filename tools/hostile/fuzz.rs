@@ -6,7 +6,7 @@
 //! after a crash; PACK.now says which file that was. A file that fails is
 //! written next to the pack. Prints one hash over all results: builds for
 //! different processors must agree on it.
-use fast_pdf_extractor::{extract, extract_many, extract_to, image, layout, table, Doc};
+use fast_pdf_extractor::{blocks, extract, extract_many, extract_to, image, layout, markdown, table, Doc};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::panic::catch_unwind;
 use std::sync::Mutex;
@@ -45,6 +45,21 @@ fn read(d: &[u8], hash: &mut DefaultHasher) -> Result<(), String> {
     for t in table::all(&l.pages).iter().flatten() {
         t.grid().hash(hash);
     }
+    let made = blocks::blocks(&l);
+    blocks::json(&l, &made).hash(hash);
+    markdown::markdown(&made).hash(hash);
+    // Lines as OCR would give them: wild numbers, and words that lists, tables,
+    // headings and right-to-left text are made of.
+    const PIECES: [&str; 16] = ["•", "1.", "(a)", "العربية", "中文。", "Table 1.", "....", "self-", "§ 3", "12,50", "|", "*word*", "the end.", "CHAPTER", "[1]", "___"];
+    let mut wild = format!("0\t{}\t{}\t{}\t{}\t{}\n", d.len(), d.len() % 977, -1e38, 1e38, String::from_utf8_lossy(&d[..d.len().min(300)]));
+    for (k, c) in d.chunks_exact(8).take(400).enumerate() {
+        let (x, y) = (c[0] as f32 * 2.5, c[1] as f32 * 3.0 + (k % 7) as f32);
+        let text: Vec<&str> = c[4..].iter().take(1 + c[3] as usize % 4).map(|&b| PIECES[b as usize % PIECES.len()]).collect();
+        wild += &format!("0\t{x}\t{y}\t{}\t{}\t{}\n", x + c[2] as f32 * 2.0, y + 6.0 + (c[3] % 24) as f32, text.join(" "));
+    }
+    let mut l = l;
+    blocks::add_lines(&mut l, &wild);
+    markdown::markdown(&blocks::blocks(&l)).hash(hash);
     if let Ok(doc) = Doc::open(d) {
         // Any object may be asked for, not only what is a picture.
         for n in 0..40 {

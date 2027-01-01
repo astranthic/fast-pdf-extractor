@@ -5,6 +5,8 @@
 
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
+mod scan;
+
 /// What came of a call: a text (or JSON), or the reason why there is none.
 pub struct Reply {
     data: String,
@@ -16,12 +18,26 @@ pub struct Reply {
 const TEXT: u32 = 0;
 /// The tables of all pages as JSON.
 const TABLES: u32 = 1;
+const MARKDOWN: u32 = 2;
+/// Headings, paragraphs, lists and tables with their places, as JSON.
+const BLOCKS: u32 = 3;
 
-fn read(data: &[u8], what: u32, threads: usize) -> Reply {
+/// `lines`: what OCR read, see `blocks::add_lines`; empty if there was none.
+fn read(data: &[u8], what: u32, threads: usize, lines: &str) -> Reply {
     let fail = |e: String| Reply { data: e, pages: 0, ok: false };
     let work = || match what {
         TEXT => fast_pdf_extractor::extract(data, threads).map(|t| Reply { data: t.text, pages: t.pages, ok: true }),
-        TABLES => fast_pdf_extractor::layout::layout(data, threads).map(|l| Reply { data: tables(&l.pages), pages: l.pages.len(), ok: true }),
+        TABLES | MARKDOWN | BLOCKS => fast_pdf_extractor::layout::layout(data, threads).map(|mut l| {
+            if !lines.is_empty() {
+                fast_pdf_extractor::blocks::add_lines(&mut l, lines);
+            }
+            let data = match what {
+                TABLES => tables(&l.pages),
+                MARKDOWN => fast_pdf_extractor::markdown::markdown(&fast_pdf_extractor::blocks::blocks(&l)),
+                _ => fast_pdf_extractor::blocks::json(&l, &fast_pdf_extractor::blocks::blocks(&l)),
+            };
+            Reply { data, pages: l.pages.len(), ok: true }
+        }),
         _ => Err("unknown request"),
     };
     match catch_unwind(AssertUnwindSafe(work)) {
@@ -78,7 +94,23 @@ fn tables(pages: &[fast_pdf_extractor::layout::Page]) -> String {
 #[no_mangle]
 pub unsafe extern "C" fn fast_pdf_extractor_read(data: *const u8, len: usize, what: u32, threads: usize) -> *mut Reply {
     let data = if len == 0 || data.is_null() { &[] } else { std::slice::from_raw_parts(data, len) };
-    Box::into_raw(Box::new(read(data, what, threads)))
+    Box::into_raw(Box::new(read(data, what, threads, "")))
+}
+
+/// The same with the lines that OCR read (UTF-8, see `blocks::add_lines`).
+/// SAFETY: as `fast_pdf_extractor_read`, for both pieces of memory.
+#[no_mangle]
+pub unsafe extern "C" fn fast_pdf_extractor_read_with(
+    data: *const u8,
+    len: usize,
+    what: u32,
+    threads: usize,
+    lines: *const u8,
+    lines_len: usize,
+) -> *mut Reply {
+    let data = if len == 0 || data.is_null() { &[] } else { std::slice::from_raw_parts(data, len) };
+    let lines = if lines_len == 0 || lines.is_null() { &[] } else { std::slice::from_raw_parts(lines, lines_len) };
+    Box::into_raw(Box::new(read(data, what, threads, &String::from_utf8_lossy(lines))))
 }
 
 /// SAFETY, here and below: `r` came from `fast_pdf_extractor_read` or is the one lent to the

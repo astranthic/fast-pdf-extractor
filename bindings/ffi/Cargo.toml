@@ -1,6 +1,6 @@
 [package]
 name = "fast-pdf-extractor-ffi"
-version = "0.4.0"
+version = "0.5.0"
 edition = "2021"
 publish = false
 description = "The C interface of fast-pdf-extractor, for the Python and npm packages"

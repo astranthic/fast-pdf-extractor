@@ -2,6 +2,34 @@
 
 What changes for people who use romapdf. The newest is on top; [semver](https://semver.org) applies.
 
+## 0.5.0 - 2027-01-02
+
+### Markdown, blocks and tables
+- `extract(pdf, markdown=True)` (Python) gives `.markdown`: headings with levels, lists, code, captions and GitHub-style tables, also for
+  tables without a caption. Node.js: `extract(source, { markdown: true })`.
+- `tables()` returns tables found by their grid, rules or alignment as well as captioned ones.
+
+### OCR (`ocr=True`)
+- Pages that are only a picture are read with PP-OCR models (English, Chinese and Japanese; Arabic tried when the reading is doubtful).
+  JBIG2, fax, JPEG 2000 and stencils around the text are decoded from the PDF itself. Needs the `fast-pdf-extractor-ocr` package:
+  `pip install "fast-pdf-extractor[ocr]"`.
+- Handwriting gives poor lines; Cyrillic, Greek, Korean, Thai and Indic scripts have no model.
+
+### Better pages
+- A narrow sidebar (article history, keywords) beside the text is a column of its own; its lines no longer run into the sentences beside it.
+- A title block framed by rules is no longer taken for a table.
+- Table rows whose cells are centred against a wrapped cell are put back on one row; no text is lost when two cells meet in one place or when
+  notes are taken out of a table.
+
+### Fill a structure (Python)
+- `extract(pdf, structure=X)`: `X` is a Pydantic model class or a JSON Schema; the result has `.data`, `.missing`, `.sources`
+  and, with `markdown=True`, `.data_markdown`. Values are copied from the document. The model is a folder you give
+  (`model=` or `FAST_PDF_EXTRACTOR_MODEL`); it runs on the processor with onnxruntime.
+- `fast_pdf_extractor.fields.Table` for a table as printed; `pdf_tool(structure=X)` for LangChain.
+- `structure=` takes the place of `questions=`, which was never released.
+- `model=` also takes the address of a language model's server (OpenAI-compatible or Ollama). The document's text is sent
+  there. Values that are not in the text are left out of `.data` and listed in `.unproven`.
+
 ## 0.4.0 - 2026-12-28
 
 ### New name

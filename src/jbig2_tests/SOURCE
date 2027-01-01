@@ -1,0 +1,4 @@
+Test files for src/jbig2.rs: a selection of Tests/LibGfx/test-inputs/jbig2 and bmp/bitmap.bmp of SerenityOS
+(https://github.com/SerenityOS/serenity), Copyright (c) the SerenityOS developers, BSD 2-Clause License.
+annex-h.jbig2 is the sample of ITU-T T.88 Annex H. All others hold the picture bitmap.bmp. The whole set:
+JBIG2_TESTS=<folder with the .jbig2 files> cargo test --lib jbig2

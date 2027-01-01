@@ -1,0 +1,433 @@
+# 25 pages of the exam split, one per document (random page, seed 7), written
+# down from the page pictures before anything was run on them. Never tune on
+# these. See race/markdown.py for the format.
+== academic/attention-1706-03762.pdf 7
+P length n is smaller than the ... further in future work.
+P A single convolutional layer with kernel width ... we take in our model.
+P As side benefit, self-attention could yield ... semantic structure of the sentences.
+H2 5 Training
+P This section describes the training regime for our models.
+H3 5.1 Training Data and Batching
+P We trained on the standard WMT 2014 ... source tokens and 25000 target tokens.
+H3 5.2 Hardware and Schedule
+P We trained our models on one machine ... 300,000 steps (3.5 days).
+H3 5.3 Optimizer
+P We used the Adam optimizer ... according to the formula:
+P This corresponds to increasing the learning rate ... warmup_steps = 4000.
+H3 5.4 Regularization
+P We employ three types of regularization during training:
+X 7
+== books/foundations-data-science.pdf 422
+H3 12.5.3 Union Bound
+P Let A1, A2, ... given by Boole's formula.
+P Often we only need an upper bound on the probability of the union and use
+P This upper bound is called the union bound.
+H3 12.5.4 Indicator Variables
+P A useful tool is that of an ... if i is in the subset.
+P Example: Consider a random permutation of n ... of fixed points is given by
+P Note that the xi are not independent. ... expectation still applies.
+P Example: Consider the expected number of vertices ... vertices is
+H3 12.5.5 Variance
+P In addition to the expected value of ... same as those of x.
+X 422
+== contracts/uk-dft-itt-greater-anglia.pdf 48
+L macro-economic factors, including competition with air ... factors where appropriate);
+L timetable changes;
+L fare proposals and policy;
+L operating performance;
+L service quality;
+L marketing;
+L revenue protection initiatives;
+L revenue / yield management initiatives; and
+L other investments or initiatives (such as ... rolling stock improvements).
+L The Revenue Model should explicitly disaggregate ... Table 4-1 in Section 4;
+L a Crowding Model (Bidder discretionary). If ... have a material impact;
+L an Operating Cost Model that, if submitted, ... the discretion of the Bidder;
+L a Performance Model, if submitted, showing ... be clearly explained; and
+L where necessary, a capital funding model, ... their own funding arrangements.
+P Bidders are requested to detail the approach ... Record of Assumptions.
+H2 5.3 Financial Model Templates
+P The Department requires that the output from ... deemed to be non compliant.
+P The outputs in the Templates should be ... Bidders can either
+X Greater Anglia Franchise - Invitation to Tender
+X Page 48
+== datasheets/stm32f103-ds.pdf 29
+P Table 5. Medium-density STM32F103xx pin definitions (continued)
+T Pins |  |  |  |  |  |  | Pin name | Type(1) | I / O Level(2) | Main function(3) (after reset) | Alternate functions(4) | 
+T LFBGA100 | UFBG100 | LQFP48/UFQFPN48 | TFBGA64 | LQFP64 | LQFP100 | VFQFPN36 |  |  |  |  | Default | Remap
+T G2 | L2 | 10 | G2 | 14 | 23 | 7 | PA0-WKUP | I/O | - | PA0 | WKUP/ USART2_CTS(9)/ ADC12_IN0/ TIM2_CH1_ ETR(9) | -
+T H2 | M2 | 11 | H2 | 15 | 24 | 8 | PA1 | I/O | - | PA1 | USART2_RTS(9)/ ADC12_IN1/ TIM2_CH2(9) | -
+T J2 | K3 | 12 | F3 | 16 | 25 | 9 | PA2 | I/O | - | PA2 | USART2_TX(9)/ ADC12_IN2/ TIM2_CH3(9) | -
+T K2 | L3 | 13 | G3 | 17 | 26 | 10 | PA3 | I/O | - | PA3 | USART2_RX(9)/ ADC12_IN3/ TIM2_CH4(9) | -
+T E4 | E3 | - | C2 | 18 | 27 | - | VSS_4 | S | - | VSS_4 | - | -
+T F4 | H3 | - | D2 | 19 | 28 | - | VDD_4 | S | - | VDD_4 | - | -
+T G3 | M3 | 14 | H3 | 20 | 29 | 11 | PA4 | I/O | - | PA4 | SPI1_NSS(9)/ USART2_CK(9)/ ADC12_IN4 | -
+T H3 | K4 | 15 | F4 | 21 | 30 | 12 | PA5 | I/O | - | PA5 | SPI1_SCK(9)/ ADC12_IN5 | -
+T J3 | L4 | 16 | G4 | 22 | 31 | 13 | PA6 | I/O | - | PA6 | SPI1_MISO(9)/ ADC12_IN6/ TIM3_CH1(9) | TIM1_BKIN
+T K3 | M4 | 17 | H4 | 23 | 32 | 14 | PA7 | I/O | - | PA7 | SPI1_MOSI(9)/ ADC12_IN7/ TIM3_CH2(9) | TIM1_CH1N
+T G4 | K5 | - | H5 | 24 | 33 |  | PC4 | I/O | - | PC4 | ADC12_IN14 | -
+T H4 | L5 | - | H6 | 25 | 34 |  | PC5 | I/O | - | PC5 | ADC12_IN15 | -
+T J4 | M5 | 18 | F5 | 26 | 35 | 15 | PB0 | I/O | - | PB0 | ADC12_IN8/ TIM3_CH3(9) | TIM1_CH2N
+T K4 | M6 | 19 | G5 | 27 | 36 | 16 | PB1 | I/O | - | PB1 | ADC12_IN9/ TIM3_CH4(9) | TIM1_CH3N
+X STM32F103x8, STM32F103xB
+X DS5319 Rev 20
+X 29/115
+== forms/hmrc-sa100-2025.pdf 5
+H1 Income
+H2 Dividends and interest from UK banks and building societies
+H2 UK pensions, annuities and other state benefits received
+H2 Other UK income not included on supplementary pages
+P Do not use this section for income ... 'Additional information' pages.
+X SA100 2025
+X Page TR 3
+== invoices/commons-invoice-open-access-fee.pdf 1
+H1 INVOICE
+T Qty | Item | U of M | Description | Media Description | Amount
+T 1 | OPEN ACCESS ARTICLE | Each | AcadMed-D-15-01487R2_Why medical schools should embrace Wikipedia: Analysis of final-year medical st | Academic Medicine | $3,900.00
+T  |  |  |  | Item Charges | $3,900.00
+T  |  |  |  | Adv Discount | $0.00
+T  |  |  |  | Trade Discount | $0.00
+T  |  |  |  | Agency Discount | $0.00
+T  |  |  |  | Production Charges | $0.00
+T  |  |  |  | Subtotal | $3,900.00
+T  |  |  |  | Sales Tax | $0.00
+T  |  |  |  | Amount Due - USD Terms: NET 30 | $3,900.00
+P Important: Detach here and return the ... credit to your account
+== legal/scotus-erlinger-23-370.pdf 74
+H2 III
+P So what do my concerns about Apprendi ... at 239, 247.
+P I will use this opportunity to make ... (Breyer, J., dissenting).
+P As a reminder, ACCA directs sentencing courts ... based on the nature of
+X Cite as: 602 U. S. ____ (2024) 19
+X JACKSON, J., dissenting
+== letters/nz-minister-letter-councils-2025.pdf 1
+# A scan with a text layer.
+P Mayor Campbell Barry, Hutt City Council
+P Dear Mayor/Chair
+P We are writing to you in your ... council of Wellington Water.
+P Following the recently published reports on Wellington ... good value for money.
+P Under Subpart 3 of Part 2 of ... Commerce and Consumer Affairs.
+P FID is a type of economic regulation ... planning, investment, and performance.
+P There have been known challenges for Wellington ... Water's shareholding councils.
+P Recently published reports highlight key concerns with ... weaknesses in financial systems.
+P On this basis, Local Water Done Well ... as an economic regulator early.
+P We have written to Wellington Water directly, to advise them of this intervention.
+P Cabinet has agreed to designate Wellington Water ... over the coming weeks.
+P After an Order in Council is made, ... Water, and by when.
+== manuals/gnu-emacs-manual.pdf 228
+P then you may wish to suppress this ... File], page 578):
+P (advice-add 'completion-at-point
+P An alternative to Icomplete mode is Fido ... File], page 578):
+P (defun my-icomplete-styles () ... 'my-icomplete-styles)
+P To enable Fido mode, type M-x fido-mode, ... page 547).
+P Icomplete mode and Fido mode display the ... page 547).
+H3 16.7.3 Customizing Buffer Menus
+P M-x bs-show
+P Make a list of buffers similarly to M-x list-buffers but customizable.
+P M-x ibuffer
+P Make a list of buffers and operate on them in Dired-like fashion.
+P M-x bs-show pops up a buffer list ... or invoke bs-customize.
+P MSB global minor mode ("MSB" stands for ... the msb Custom group.
+P IBuffer is a major mode for viewing ... and acting on buffers.
+X 204 GNU Emacs Manual
+== newsletters/dallasfed-southwest-economy-2005-issue4.pdf 6
+P There is general agreement among economists ... rules should take.
+P that because the central bank is not ... society as a whole.
+P Largely as a result of the work ... slack and inflation pressures.
+P Exchange Rates. A third feature of fiat ... and monetary union (EMU).
+H2 Globalization and Disinflation
+P A more practical question might be to ... less than 5 percent today.
+P This decline has taken place at the ... central banks to engineer inflation.
+P One basic story that builds on the ... deregulation and freer trade.
+X FEDERAL RESERVE BANK OF DALLAS SOUTHWEST ECONOMY JULY/AUGUST 2005
+== nonenglish/es-constitucion-boe.pdf 109
+P 6a Legislació mercantil, penal i penitenciària; ... de les Comunitats Autònomes.
+P 7a Legislació laboral; sens perjudici ... les Comunitats Autònomes.
+P 8a Legislació civil, sens perjudici de ... del dret foral o especial.
+P 9a Legislació sobre propietat intel·lectual i industrial.
+P 10a Règim duaner i aranzelari; comerç exterior.
+P 11a Sistema monetari: divises, canvi i ... banca i assegurances.
+P 12a Legislació sobre pesos i mesures, determinació de l'hora oficial.
+P 13a Bases i coordinació de la planificació general de l'activitat econòmica.
+P 14a Hisenda general i Deute de l'Estat.
+P 15a Foment i coordinació general de la investigació científica i tècnica.
+P 16a Sanitat exterior. Bases i coordinació ... sobre productes farmacèutics.
+P 17a Legislació bàsica i règim econòmic ... n'executin els serveis.
+P 18a Les bases del règim jurídic de ... de totes les Administracions públiques.
+P 19a Pesca marítima, sens perjudici de ... d'aquest sector.
+P 20a Marina mercant i abanderament de ... i matriculació d'aeronaus.
+P 21a Ferrocarrils i transports terrestres que ... i radiocomunicació.
+P 22a La legislació, ordenació i concessió ... del seu àmbit territorial.
+P 23a Legislació bàsica sobre protecció del ... i vies ramaderes.
+P 24a Obres públiques d'interès general o ... d'una Comunitat Autònoma.
+P 25a Bases del règim miner i energètic.
+P 26a Règim de producció, comerç, tinença i ús d'armes i d'explosius.
+P 27a Normes bàsiques del règim de premsa, ... a les Comunitats Autònomes.
+P 28a Defensa del patrimoni cultural, artístic ... n'exerceixin la gestió.
+X CONSTITUCIÓN ESPAÑOLA
+X § 3 Constitució Espanyola
+X – 101 –
+== reports/att-annual-2024.pdf 71
+P Indefinite-lived wireless licenses increased in 2024 ... (See Notes 6 and 23)
+P Our other intangible assets at December 31 are summarized as follows:
+T  | 2024 |  |  |  | 2023 |  | 
+T Other Intangible Assets | Weighted-Average Life | Gross Carrying Amount | Accumulated Amortization | Currency Translation Adjustment | Gross Carrying Amount | Accumulated Amortization | Currency Translation Adjustment
+T Amortized intangible assets: |  |  |  |  |  |  | 
+T Wireless licenses | 21.6 years | $ 2,999 | $ 696 | $ (343) | $ 3,034 | $ 572 | $ 23
+T Customer lists and relationships | 10.0 years | 349 | 275 | (74) | 379 | 286 | (74)
+T Trademarks, trade names and other | 12.6 years | 43 | 23 | (6) | 289 | 261 | (5)
+T Total | 21.6 years | $ 3,391 | $ 994 | $ (423) | $ 3,702 | $ 1,119 | $ (56)
+P Indefinite-lived intangible assets not subject to amortization:
+T Wireless licenses | $ 125,075 | $ 124,734
+T Trade names | 5,241 | 5,241
+T Total | $ 130,316 | $ 129,975
+P Amortized intangible assets are definite-life assets, ... $130 for 2028 and $130 for 2029.
+H2 NOTE 10. EQUITY METHOD INVESTMENTS
+P Investments in partnerships, joint ventures and ... under the equity method.
+P Our investments in equity affiliates at ... interests in DIRECTV and Gigapower.
+P DIRECTV We account for our investment in ... of the individual instruments.
+P The ownership interests in DIRECTV, based on seniority, are as follows:
+L Preferred units with distribution rights of ... have been fully distributed.
+L Junior preferred units with distribution rights ... as of December 31, 2023.
+L Distribution preference associated with Common units ... as of December 31, 2024.
+L Common units, with 70% held by AT&T and 30% held by TPG.
+P On September 29, 2024, we agreed to ... to AT&T of approximately
+X AT&T Inc.
+X Dollars in millions except per share amounts
+X 62
+== slides/cs224n-2024-lecture17-human-centered-nlp.pdf 41
+H1 Tradeoff: Human-friendly vs. Model-friendly
+L Models need feedback that "they can respond to"
+L Humans prefer easier-to-provide feedback
+L Non-experts:
+L natural language feedback > labeling > model manipulation
+X 41
+== academic/bert-1810-04805.pdf 4
+P Input/Output Representations To make BERT handle ... two sentences packed together.
+P We use WordPiece embeddings ... input token as
+P For a given token, its input representation ... be seen in Figure 2.
+H2 3.1 Pre-training BERT
+P Unlike Peters et al. ... the left part of Figure 1.
+P Task #1: Masked LM Intuitively, it is ... word in a multi-layered context.
+P former is often referred to as ... used for text generation.
+P In order to train a deep bidirectional ... structing the entire input.
+P Although this allows us to obtain a ... this procedure in Appendix C.2.
+P Task #2: Next Sentence Prediction (NSP) ... both QA and NLI.
+P The final model achieves 97%-98% accuracy on NSP.
+P The vector C is not a meaningful ... trained with NSP.
+== books/think-stats-2.pdf 50
+L frequency: The number of times a value appears in a sample.
+L mode: The most frequent value in a ... the most frequent values.
+L normal distribution: An idealization of a ... as a Gaussian distribution.
+L uniform distribution: A distribution in which ... the same frequency.
+L tail: The part of a distribution at the high and low extremes.
+L central tendency: A characteristic of a ... average or typical value.
+L outlier: A value far from the central tendency.
+L spread: A measure of how spread out the values in a distribution are.
+L summary statistic: A statistic that quantifies ... central tendency or spread.
+L variance: A summary statistic often used to quantify spread.
+L standard deviation: The square root of ... a measure of spread.
+L effect size: A summary statistic intended ... a difference between groups.
+L clinically significant: A result, like a ... is relevant in practice.
+X 30 Chapter 2. Distributions
+== contracts/uk-itt-letter-cleaning-services.pdf 1
+H1 INVITATION TO TENDER LETTER
+P PROVISION OF CLEANING SERVICES FOR THE BRITISH HIGH COMMISSION, NAIROBI
+H2 INVITATION TO TENDER – CONTRACT NUMBER CPG/3944/2022
+L Thank you for your interest in ... for the BHC office.
+L On behalf of the Secretary of State ... the above mentioned requirement.
+L The Office is the government department ... businesses around the globe.
+L Please read all the documents listed ... collectively form the contract.
+L The contract will be for a period ... additional 1 year period.
+L Delivering Value for Money is the ... you receiving a Contract.
+L The contract will be awarded on a ... agreed by both companies.
+L Please e-mail the Officer named below ... efficiency of our procurements.
+L Your proposal will include the completed ... Adobe Acrobat (pdf) format.
+L For Your proposal to be considered, it must include the following:
+L At least 3 contactable references, wherein similar services were provided
+L Copy of certificate of incorporation
+L Bids must include SEPARATE Technical and Financial Offer
+L Conflict of interest declaration
+L Form for of Agreement
+L Qualification requirement questionnaire
+L All documents submitted must show the ... number CPG/3944/2022
+L Tenders must be uploaded on Bravo ... 14:00 hours (CAT).
+L Foreign Commonwealth & Development Office eSourcing Portal (bravosolution.co.uk)
+L Late tenders will not be accepted ... received on time.
+L The FCDO will evaluate bids fairly ... economically advantageous tender.
+L If you require further information please ... Wilhelm.Holtmann@fco.gov.uk
+L Annexure A to this letter provides ... FCDO procurement opportunities.
+X Page 1 of 3
+== datasheets/ti-lm358.pdf 6
+H2 5.5 Electrical Characteristics: LM358B and LM358BA
+P VS = (V+) – (V–) = ... (unless otherwise noted)
+T PARAMETER |  | TEST CONDITIONS |  | MIN | TYP | MAX | UNIT
+T OFFSET VOLTAGE |  |  |  |  |  |  | 
+T VOS | Input offset voltage | LM358B |  |  | ±0.3 | ±3.0 | mV
+T  |  |  | TA = –40°C to +85°C |  |  | ±4 | mV
+T  |  | LM358BA |  |  |  | ±2.0 | mV
+T  |  |  | TA = –40°C to +85°C |  |  | ±2.5 | mV
+T dVOS/dT | Input offset voltage drift |  | TA = –40°C to +85°C(1) |  | ±3.5 | 11 | μV/°C
+T PSRR | Power supply rejection ratio |  |  |  | ±2 | 15 | μV/V
+T  | Channel separation, dc | f = 1 kHz to 20 kHz |  |  | ±1 |  | μV/V
+T INPUT VOLTAGE RANGE |  |  |  |  |  |  | 
+T VCM | Common-mode voltage range | VS = 3 V to 36 V |  | (V–) |  | (V+) – 1.5 | V
+T  |  | VS = 5 V to 36 V | TA = –40°C to +85°C | (V–) |  | (V+) – 2 | V
+T CMRR | Common-mode rejection ratio | (V–) ≤ VCM ≤ (V+) – 1.5 V VS = 3 V to 36 V |  |  | 20 | 100 | μV/V
+T  |  | (V–) ≤ VCM ≤ (V+) – 2.0 V VS = 5 V to 36 V | TA = –40°C to +85°C |  | 25 | 316 | 
+T INPUT BIAS CURRENT |  |  |  |  |  |  | 
+T IB | Input bias current |  |  |  | –10 | –35 | nA
+T  |  |  | TA = –40°C to +85°C(1) |  |  | –50 | nA
+T IOS | Input offset current |  |  |  | 0.5 | 4 | nA
+T  |  |  | TA = –40°C to +85°C(1) |  |  | 5 | nA
+T dIOS/dT | Input offset current drift |  | TA = –40°C to +85°C |  | 10 |  | pA/°C
+T NOISE |  |  |  |  |  |  | 
+T En | Input voltage noise | f = 0.1 to 10 Hz |  |  | 3 |  | μVPP
+T en | Input voltage noise density | f = 1 kHz |  |  | 40 |  | nV/√Hz
+T INPUT IMPEDANCE |  |  |  |  |  |  | 
+T ZID | Differential |  |  |  | 10 || 0.1 |  | MΩ|| pF
+T ZIC | Common-mode |  |  |  | 4 || 1.5 |  | GΩ|| pF
+T OPEN-LOOP GAIN |  |  |  |  |  |  | 
+T AOL | Open-loop voltage gain | VS = 15 V; VO = 1 V to 11 V; RL ≥ 10 kΩ, connected to (V–) |  | 70 | 140 |  | V/mV
+T  |  |  | TA = –40°C to +85°C | 35 |  |  | V/mV
+T FREQUENCY RESPONSE |  |  |  |  |  |  | 
+T GBW | Gain bandwidth product |  |  |  | 1.2 |  | MHz
+T SR | Slew rate | G = + 1 |  |  | 0.5 |  | V/μs
+T Θm | Phase margin | G = + 1, RL = 10kΩ, CL = 20 pF |  |  | 56 |  | °
+T tOR | Overload recovery time | VIN × gain > VS |  |  | 10 |  | μs
+T ts | Settling time | To 0.1%, VS = 5 V, 2-V step , G = +1, CL = 100 pF |  |  | 4 |  | μs
+T THD+N | Total harmonic distortion + noise | G = + 1, f = 1 kHz, VO = 3.53 VRMS, VS = 36 V, RL = 100k, IOUT ≤ ±50 μA, BW = 80 kHz |  |  | 0.001 |  | %
+T OUTPUT |  |  |  |  |  |  | 
+T VO | Voltage output swing from rail | Positive rail (V+) | IOUT = 50 μA |  | 1.35 | 1.42 | V
+T  |  |  | IOUT = 1 mA |  | 1.4 | 1.48 | V
+T  |  |  | IOUT = 5 mA(1) |  | 1.5 | 1.61 | V
+T  |  | Negative rail (V–) | IOUT = 50 μA |  | 100 | 150 | mV
+T  |  |  | IOUT = 1 mA |  | 0.75 | 1 | V
+T  |  |  | TA = –40°C to +85°C |  | 5 | 20 | mV
+T IO | Output current | VS = 15 V; VO = V–; VID = 1 V Source(1) |  | -20 | -30 |  | mA
+T  |  |  | TA = –40°C to +85°C | -10 |  |  | 
+T  |  | VS = 15 V; VO = V+; VID = –1 V Sink(1) |  | 10 | 20 |  | 
+T  |  |  | TA = –40°C to +85°C | 5 |  |  | 
+T  |  | VID = –1 V; VO = (V–) + 200 mV |  | 60 | 100 |  | μA
+T ISC | Short-circuit current | VS = 20 V, (V+) = 10 V, (V–) = –10 V, VO = 0 V |  |  | ±40 | ±60 | mA
+T CLOAD | Capacitive load drive |  |  |  | 100 |  | pF
+T RO | Open-loop output resistance | f = 1 MHz, IO = 0 A |  |  | 300 |  | Ω
+X SLOS068AB – JUNE 1976 – REVISED OCTOBER 2024
+X Submit Document Feedback
+X Copyright © 2024 Texas Instruments Incorporated
+== forms/irs-f1040es.pdf 3
+P Charitable contribution deductions for non-itemizers. Beginning ... with certain other limitations.
+P Charitable deduction floor for itemized deductions. ... in a future year.
+P Expiration of certain credits. The following ... on your return in 2026.
+L Credit for new clean vehicles.
+L Credit for previously owned clean vehicles.
+L Credit for commercial clean vehicles.
+L Credit for energy efficient home improvements.
+L Credit for residential clean energy systems.
+P The credit for alternative refueling property ... before June 30, 2026.
+P SSN required for education credits. Beginning ... expenses on Form 8863.
+P Changes to the premium tax credit. ... the premium tax credit.
+L If your household income is more than ... the premium tax credit.
+L There is no longer a limit on ... the federal poverty line.
+P Changes to information returns for qualified tips. ... to you as follows.
+L Form W-2, box 12, code "TP."
+L Form 1099-K, box 1c.
+P The Treasury Tipped Occupation Code(s) for ... to you as follows.
+L Form W-2, box 14b.
+L Form 1099-K, box 1d.
+P You can use this information when figuring ... IRS.gov/TippedOccupations.
+P Changes to information returns for qualified overtime. ... to you as follows:
+L Form W-2, box 12, code "TT."
+L Form 1099-MISC, box 14.
+L Form 1099-NEC, box 1d.
+P You can use this information when figuring ... Schedule 1-A.
+P Increase in threshold for backup withholding. ... withhold a flat 24%.
+H2 Reminders
+P Trump account and new Form 4547. ... 4547 and its instructions.
+P Expired individual taxpayer identification number (ITIN) ... Instructions for Form W-7.
+P Advance payments of the premium tax credit. ... instructions for more information.
+P No tax on tips. You may be ... a joint return.
+P No tax on overtime. If you ... up to $12,500 ($25,000 if
+X Form 1040-ES (2026)
+== invoices/commons-receipt-cock-patterson.pdf 1
+# A handwritten bill, scanned, without a text layer: nothing to read.
+== legal/scotus-lindke-22-611.pdf 3
+P over this critical step. Unless Freed was ... 457 U. S. 991, 1003.
+P To misuse power, one must possess it ... official to do. Pp. 9–12.
+P (2) For social-media activity to constitute ... wished to comment. Pp. 12–15.
+P 37 F. 4th 1199, vacated and remanded.
+P BARRETT, J., delivered the opinion for a unanimous Court.
+X Cite as: 601 U. S. ____ (2024) 3
+X Syllabus
+== letters/uk-pm-letter-chancellor-2025.pdf 1
+P 10 DOWNING STREET
+P 29 October 2025
+P Thank you for your letter and for meeting with me this evening.
+P The public rightly expects the highest standards ... mission to uphold them.
+P I have this evening consulted with my ... close following your apology.
+P It is regrettable that the appropriate licence ... seriousness it deserves.
+P The Right Honourable Rachel Reeves MP
+== manuals/gnu-grep-manual.pdf 4
+H1 1 Introduction
+P Given one or more patterns, grep searches ... requested with options.
+P Though grep expects to do the matching ... characters in a text.
+X 1
+== newsletters/dallasfed-southwest-economy-2017-issue3.pdf 11
+P pesos per dollar by July 2017, which ... El Paso, Laredo and McAllen.
+P Retail sales in these border metros incurred ... decline was 0.6 percent.
+P Comparisons of regional and national sales are ... not fully captured.
+H2 Weak Employment Growth
+P Texas' retail sector accounts for 1.3 ... as in the nation.
+P Slowing activity among retail establishments and ... increasing positions (Table 1).
+P In Texas, slowing retail employment growth ... the retail trade workforce, food service
+P industry employment continued increasing, up 5.1 ... first half of 2017.
+H2 Shopping Moves Online
+P Many consumer behavior trends affect retail ... double the 4.2
+T  | 2015 percent change | 2016 percent change | 1H 2017 percent change
+T Total retail | 2.7 | 1.5 | –0.7
+T Electronics and appliance stores (3.4%) | –1.2 | 0.0 | 2.3
+T Other general merchandise (13.6%) | 2.8 | 3.7 | 1.4
+T Nonstore retailers (1.8%) | 8.0 | 4.7 | 1.4
+T Furniture and home stores (3%) | 3.4 | –2.8 | –0.5
+T Building material and garden equipment dealers (7.9%) | 2.4 | 3.0 | –1.5
+T Food and beverage stores (18%) | 4.2 | 2.7 | –1.7
+T Gasoline stations (6.5%) | 3.6 | –0.1 | –2.1
+T Miscellaneous store retailers (4.9%) | 2.0 | –1.1 | –3.2
+T Health and personal care stores (5.7%) | –0.2 | 7.2 | –3.4
+T Department and clothing stores (17.2%) | 1.7 | –0.3 | –3.6
+T Sporting goods and hobby stores (3.6%) | –1.2 | –1.6 | –7.3
+X Southwest Economy • Federal Reserve Bank of Dallas • Third Quarter 2017
+== nonenglish/fr-constitution-1958-an.pdf 20
+H3 Article 50-1
+P Devant l'une ou l'autre des assemblées, ... engager sa responsabilité.
+H3 Article 51
+P La clôture de la session ordinaire ou ... supplémentaires sont de droit.
+H3 Article 51-1
+P Le règlement de chaque assemblée détermine ... aux groupes minoritaires.
+H3 Article 51-2
+P Pour l'exercice des missions de contrôle ... éléments d'information.
+P La loi détermine leurs règles d'organisation ... de chaque assemblée.
+H2 TITRE VI DES TRAITÉS ET ACCORDS INTERNATIONAUX
+H3 Article 52
+P Le Président de la République négocie et ratifie les traités.
+P Il est informé de toute négociation ... non soumis à ratification.
+H3 Article 53
+P Les traités de paix, les traités de ... en vertu d'une loi.
+P Ils ne prennent effet qu'après avoir été ratifiés ou approuvés.
+P Nulle cession, nul échange, nulle adjonction ... des populations intéressées.
+X 20
+== reports/ipcc-ar6-wg1-spm.pdf 5
+P A.1.2 Each of the last four decades ... (Figure SPM.1)
+P A.1.3 The likely range of total human-caused ... (Figure SPM.2)
+P A.1.4 Globally averaged precipitation over land has ... Box TS.6}
+P A.1.5 Human influence is very likely the ... 9.5, TS.2.5}
+P A.1.6 It is virtually certain that the ... TS.2.4}
+P A.1.7 Global mean sea level increased by ... Box TS.4}
+P 8 The term 'global surface temperature' is ... Cross-Section Box TS.1}
+P 9 The period 1850–1900 represents the earliest ... pre-industrial conditions.
+P 10 Since AR5, methodological advances and new ... warming since AR5.
+P 11 The period distinction with A.1.2 arises ... [0.88 to 1.21] °C.
+P 12 Throughout this SPM, 'main driver' means ... 50% of the change.
+X Summary for Policymakers
+X SPM
+X 5

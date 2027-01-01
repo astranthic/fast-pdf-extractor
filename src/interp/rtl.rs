@@ -217,7 +217,7 @@ pub(super) fn page<'d>(doc: &'d crate::doc::Doc<'d>, p: &crate::doc::Page<'d>) -
 
 /// The text of a page from its characters, in the order they were drawn. None
 /// if much of it is not horizontal: that is beyond this.
-pub(super) fn compose(all: &[Char]) -> Option<String> {
+pub(crate) fn compose(all: &[Char]) -> Option<String> {
     let all: Vec<&Char> = all.iter().filter(|c| !c.hidden).collect();
     let level = |c: &Char| c.angle.abs() < 10;
     if all.iter().filter(|c| !level(c)).count() * 5 > all.len() {

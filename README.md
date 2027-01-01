@@ -81,12 +81,22 @@ for path, result in zip(paths, fast_pdf_extractor.extract_many(paths)):
     else:
         print(path, result.page_count)
 
-# 6. Tables that have a caption such as "Table 3"
+# 6. Tables, with or without a caption
 for table in fast_pdf_extractor.tables("paper.pdf"):
     print(table.page, table.caption, table.rows)
+
+# 7. Markdown: headings, lists, code and tables
+doc = fast_pdf_extractor.extract("paper.pdf", markdown=True)
+print(doc.markdown)
+
+# 8. Pages that are only a picture (needs: pip install "fast-pdf-extractor[ocr]")
+print(fast_pdf_extractor.extract("scan.pdf", ocr=True).text)
 ```
 
 From a terminal, without writing code: `python -m fast_pdf_extractor paper.pdf > paper.txt`
+
+**Fill a structure:** `extract("invoice.pdf", structure=Invoice)` takes a Pydantic class or a JSON Schema and returns it filled
+with values copied from the PDF. It needs a model of your own: [how](bindings/python/README.md#fill-a-structure).
 
 ### Node.js
 
@@ -233,11 +243,11 @@ The full tour is in [docs/DESIGN.md](docs/DESIGN.md). Ideas that failed, with nu
 
 | | |
 |---|---|
-| Scanned PDFs | No text comes out. That needs OCR, which is not planned |
+| Scanned PDFs | Read them with `ocr=True` (needs the `ocr` extra). Handwriting and scripts other than English, Chinese, Japanese and some Arabic come out poorly |
 | Files that need a password | Not supported: they give a clear error |
 | Arabic and Hebrew | Put in reading order. Right in most files we know the text of, but vowel marks and Nastaliq script (Urdu) still have errors. Arabic stored as ready-shaped letters keeps those letter forms |
-| Tables | Only those with a caption ("Table 3 ..."), in English |
-| Headings, Markdown | Not produced |
+| Tables | Captioned or found by their grid and alignment, mostly in English |
+| Headings, Markdown | With `markdown=True`, or `extract(source, { markdown: true })` in Node.js |
 | macOS with Python | There is no macOS pip package yet. npm and pnpm work on macOS |
 | ARM, macOS, Windows | Tested on every change, but not as fast on ARM, which has no hand-written vector code yet |
 

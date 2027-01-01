@@ -1,0 +1,486 @@
+# 25 pages of the tune split, one per document (random page, seed 7), written
+# down from the page pictures. See race/markdown.py for the format.
+== academic/arxiv-2203-07063.pdf 6
+P (about 55% for both variants) ... proportion of pre-symptomatic transmission.
+P Estimates of the intrinsic generation time may ... similar to ancestral lineages.
+P A main strength of this work consists ... the main analysis (Appendix).
+H2 Conclusion
+P Results from this study suggest that the ... contact tracing data are made available.
+X 6
+== academic/arxiv-2402-05550.pdf 7
+P The cycle also occurs when replacing ... 3 and 4 (below the plateau).
+H3 C. Reward (ω = 1, for varying δ)
+P We now consider the situation where ... NDC strategy, they can prevail.
+P We show, in Fig. 7 (a), the density ... it ended for high r.
+P Now, in Fig. 7 (b), we show ... a reward, as previously explained.
+P FIG. 6. Phase diagram r ... differ for high r values.
+X 7
+== academic/plos-one-0000308.pdf 2
+P Table 1. Characteristics of Eligible Trials by Data Sharing.
+T  | Number of Articles |  |  | Odds Ratio (95% confidence interval)
+T  | Total | Data Shared | Data Not Shared |
+T TOTAL | 85 | 41 (48%) | 44 (52%) |
+T High Impact (>=25) | 12 | 12 (100%) | 0 (0%) | ∞ (3.8 to ∞)
+T Low Impact Journal | 73 | 29 (40%) | 44 (60%) |
+T Published 1999–2000 | 6 | 5 (83%) | 1 (17%) | 6.0 (0.6 to 288.5)
+T Published 2001–2003 | 79 | 36 (46%) | 43 (54%) |
+T Include a US Author | 56 | 35 (63%) | 21 (38%) | 6.4 (2.0 to 21.9)
+T No US Authors | 29 | 6 (21%) | 23 (79%) |
+P Whether a trial's dataset was made publicly ... in Table 2. A similar result was
+P To confirm that these findings were not dependent ... 19 to 146%, p = 0.005).
+P Lastly, we performed exploratory analysis ... these trends would be more clear.
+P Figure 1. Distribution of 2004–2005 citation counts
+P Table 2. Multivariate regression on citation count for 85 publications
+T  | Percent increase in citation count (95% confidence interval) | p-value
+T Publish in a journal with twice the impact factor | 84% (59 to 109%) | <0.001
+T Increase the publication date by a month | −3% (−5 to −2%) | <0.001
+T Include a US author | 38% (1 to 89%) | 0.049
+T Make data publicly available | 69% (18 to 143%) | 0.006
+P We calculated a multivariate linear regression ... independent of other covariates.
+X Sharing Data Citation Rate
+X PLoS ONE | www.plosone.org
+== books/axler-ladr-4e.pdf 276
+P Recall our analogy between C and ... (badly named) positive operators.
+P Another distinguished subset of C is ... another example of this analogy.
+H3 7.54 eigenvalues of unitary operators have absolute value 1
+P Suppose λ is an eigenvalue of a
+P Proof Suppose S ∈
+P Thus |λ| = 1, as desired.
+P The next result characterizes unitary operators on ... theorem as the main tool.
+H3 7.55 description of unitary operators on complex inner product spaces
+P Suppose F = C and
+L S is a unitary operator.
+L There is an orthonormal basis of ... all have absolute value 1.
+P Proof Suppose (a) holds, so S is ... that (a) implies (b).
+P Now suppose (b) holds. Let
+P for all j, k = 1, ... unitary, proving that (b) implies (a).
+X Chapter 7 Operators on Inner Product Spaces
+X Linear Algebra Done Right, fourth edition, by Sheldon Axler
+== books/think-complexity-2.pdf 26
+P I think they are all the same ... Section 5.9 and Section 8.8.
+P Determinism → indeterminism Determinism is ... Section 5.5 and Section 10.6
+P These trends are not universal or complete, ... now considered almost uncontroversial.
+P These trends are both cause and effect ... related concept of physical law.
+P This chapter is an overview of the themes ... to read this chapter again.
+X 1.5 Complexity thinking 9
+== books/think-python-2.pdf 95
+P Figure 8.1: Slice indices.
+P Each time through the loop, the next ... until no characters are left.
+P The following example shows how to use ... outputs these names in order:
+P prefixes = 'JKLMNOPQ' ... print(letter + suffix)
+P The output is:
+P Jack ... Qack
+P Of course, that's not quite right because ... program to fix this error.
+H2 8.4 String slices
+P A segment of a string is called a ... to selecting a character:
+P >>> s = 'Monty Python' ... 'Python'
+P The operator [n:m] returns the part of ... characters, as in Figure 8.1
+P If you omit the first index (before ... end of the string:
+P >>> fruit = 'banana' ... >>> fruit[:3]
+X 8.4. String slices 73
+== contracts/hmrc-goods-services-model-contract.pdf 76
+P roles added from time to time in accordance with that Schedule;
+P "Key Sub-contract" each Sub-contract with a Key Sub-contractor;
+P "Key Sub-contractor" any Sub-contractor:
+L which, in the opinion of the Authority, ... of the Services; and/or
+L with a Sub-contract with a contract value ... in the Financial Model);
+P "Know-How" all ideas, concepts, schemes, information, ... before this Agreement;
+P "KPI" has the meaning given in Schedule 2.2 (Performance Levels);
+P "KPI Failure" "Law"
+P any applicable Act of Parliament, subordinate ... is bound to comply;
+P "Losses" losses, liabilities, damages, costs and expenses ... statutory duty or otherwise;
+P "Mandatory Wage" the statutory minimum hourly rate of pay ... as set by the Crown;
+P "Management Information" any management information specified in Schedule ... 7.1 (Charges and
+X OFFICIAL - SENSITIVE - COMMERCIAL
+X HMRC Standard Goods and Services Model Contract v1.0
+X 76
+== contracts/uk-terms-conditions-services.pdf 5
+L a provision requiring the counterparty to ... 5.8 of this Agreement.
+L In this clause 5.8, "sub-contract" means a ... any part of this Agreement.
+L If any sum of money is recoverable ... in whole or in part.
+H2 6 Premises and equipment
+L If necessary, the Customer shall provide ... at the Supplier's risk.
+L If the Supplier supplies all or any ... fair wear and tear.
+L If the Supplier supplies all or any ... from the relevant premises.
+L The Customer shall be responsible for maintaining ... Customer's security requirements.
+L Where all or any of the Services ... by the Customer in writing.
+L Without prejudice to clause 3.2.6, any equipment ... termination of the Agreement.
+L The Supplier shall reimburse the Customer ... within 5 Working Days.
+H2 7 Staff and Key Personnel
+L If the Customer reasonably believes that any ... notice to the Supplier:
+L refuse admission to the relevant person(s)
+L direct the Supplier to end the involvement
+L require that the Supplier replace any ... with any such notice.
+L The Supplier shall:
+L ensure that all Staff are vetted
+L if requested, provide the Customer with ... with the Agreement; and
+L procure that all Staff comply with any
+L Any Key Personnel shall not be released ... other extenuating circumstances.
+L Any replacements to the Key Personnel shall ... relation to the Services.
+H2 8 Assignment and sub-contracting
+L The Supplier shall not without the written ... were its own.
+L Where the Customer has consented to ... as is reasonably practicable.
+L The Customer may assign, novate, or ... obligations under the Agreement.
+H2 9 Intellectual Property Rights
+L All intellectual property rights in any ... obligations under the Agreement.
+L All intellectual property rights in any ... third party rights).
+L The Supplier hereby grants the Customer:
+X Commercial Contract
+X Page 5 of 11
+== datasheets/ti-lm317.pdf 7
+H2 6.4 Thermal Information (Legacy Chip)
+T THERMAL METRIC(1) |  | LM317 |  |  |  | UNIT
+T  |  | DCY (SOT-223) | KCS (TO-220) | KCT (TO-220) | KTT (TO-263) |
+T  |  | 4 PINS | 3 PINS | 3 PINS | 3 PINS |
+T RθJA | Junction-to-ambient thermal resistance | 66.8 | 23.5 | 37.9 | 38.0 | °C/W
+T RθJC(top) | Junction-to-case (top) thermal resistance | 43.2 | 15.9 | 51.1 | 36.5 | °C/W
+T RθJB | Junction-to-board thermal resistance | 16.9 | 7.9 | 23.2 | 18.9 | °C/W
+T ψJT | Junction-to-top characterization parameter | 3.6 | 3.0 | 13.0 | 6.9 | °C/W
+T ψJB | Junction-to-board characterization parameter | 16.8 | 7.8 | 22.8 | 17.9 | °C/W
+T RθJC(bot) | Junction-to-case (bottom) thermal resistance | NA | 0.1 | 4.2 | 1.1 | °C/W
+P (1) For more information about traditional ... metrics application note.
+H2 6.5 Thermal Information (New Chip)
+T THERMAL METRIC (1) (2) |  | LM317 |  | UNIT
+T  |  | DCY (SOT-223) | KTT (TO-263) |
+T  |  | 4 PINS | 3 PINS |
+T RθJA | Junction-to-ambient thermal resistance | 59.6 | 41.0 | °C/W
+T RθJC(top) | Junction-to-case (top) thermal resistance | 39.3 | 43.6 | °C/W
+T RθJB | Junction-to-board thermal resistance | 8.4 | 23.6 | °C/W
+T ψJT | Junction-to-top characterization parameter | 1.8 | 10.4 | °C/W
+T ψJB | Junction-to-board characterization parameter | 8.3 | 22.6 | °C/W
+T RθJC(bot) | Junction-to-case (bottom) thermal resistance | — | 0.9 | °C/W
+P (1) For more information about traditional ... metrics application note.
+P (2) When surface-mount packages are used ... for heat sink techniques.
+X SLVS044Z – SEPTEMBER 1997 – REVISED APRIL 2025
+X Copyright © 2025 Texas Instruments Incorporated
+X Submit Document Feedback
+== datasheets/usps-notice-123.pdf 28
+H1 Domestic—Extra Services and Fees
+H2 Certificate of Mailing
+T Individual Pieces | Fee
+T Individual article (PS Form 3817) | $2.45
+T Firm mailing sheets (PS Form 3665), per piece listed (minimum 3 pieces) | 0.75
+T Additional copy of PS Form 3817 or PS Form 3665 (per page) | 2.45
+T Bulk Quantities (Mailings) | Fee
+T For first 1,000 pieces (or fraction thereof) | $14.00
+T Each additional 1,000 pieces (or fraction thereof) | 1.75
+T Additional copy of PS Form 3606-D | 2.45
+T Accountable Mail | Fee
+T Additional copy of PS Form 3877, Firm Mailing Book for Accountable Mail (per page) | 2.45
+H2 Certified Mail
+T Per item, in addition to postage and other fees | Fee
+T Certified Mail | $5.55
+T Certified Mail Restricted Delivery | 14.35
+T Certified Mail Adult Signature Required | 14.35
+T Certified Mail Adult Signature Restricted Delivery | 14.35
+H2 Collect on Delivery (COD)
+T Amount to be collected or insurance coverage desired, whichever is higher | Fee
+T $0.01 to $50.00 | $13.75
+T 50.01 to 100.00 | 17.00
+T 100.01 to 200.00 | 20.90
+T 200.01 to 300.00 | 24.80
+T 300.01 to 400.00 | 28.70
+T 400.01 to 500.00 | 32.60
+T 500.01 to 600.00 | 36.50
+T 600.01 to 700.00 | 40.40
+T 700.01 to 800.00 | 44.30
+T 800.01 to 900.00 | 48.20
+T 900.01 to 1,000.00 | 52.10
+T Additional COD Services | Fee
+T COD Restricted Delivery | $8.80
+H2 Insurance
+T Amount for Merchandise Insurance Coverage Desired | Fee1
+T $0.01 - $50.00 | $2.80
+T 50.01 - 100.00 | 3.50
+T 100.01 - 200.00 | 4.50
+T 200.01 - 300.00 | 4.55
+T 300.01 - 400.00 | 6.05
+T 400.01 - 500.00 | 7.55
+T 500.01 - 600.00 | 9.05
+T 600.01 - 5,000.00 (maximum liability is $5,000) | $9.05 plus $1.50 per $100.00 or fraction thereof over $600 in declared value
+T Additional Insurance Services | Fee
+T Insurance Restricted Delivery2 | $8.80
+L Bulk Insurance discount $0.80 per piece.
+L For articles insured for more than $500.
+H2 Return Receipt
+T (In conjunction with another extra service) |  | Fee
+T Requested at time of mailing | (Hard copy PS Form 3811) | $4.65
+T  | Electronic | 2.91
+H2 Signature Confirmation Services
+T Individual Pieces |  | Fee
+T USPS Ground Advantage—Retail | Retail | $5.15
+T  | Electronic | 4.15
+T USPS Ground Advantage—Commercial | Electronic | 4.15
+T Package Services (Library Mail, Media Mail, Bound Printed Matter) | Retail | 5.15
+T  | Electronic | 4.15
+T Parcel Select | Electronic | 4.15
+T Priority Mail | Retail | 5.15
+T  | Electronic | 4.15
+T Additional Signature Confirmation Services |  | Fee
+T Signature Confirmation Restricted Delivery | Retail | $13.95
+T  | Electronic | 12.95
+T Adult Signature Required |  | $9.70
+T Adult Signature Restricted Delivery |  | 10.00
+X Page 28
+X United States Postal Service
+== forms/irs-f1040.pdf 1
+# A form: only what may be said for sure.
+P Filing Status
+P Attach Form(s) W-2 here.
+L Total amount from Form(s) W-2, box 1 (see instructions)
+L Household employee wages not reported on Form(s) W-2
+L Tip income not reported on line 1a
+L Medicaid waiver payments not reported on Form(s) W-2
+== invoices/bc-gov-invoice-sample.pdf 1
+H1 INVOICE
+T Invoice Date | Invoice Number
+P Service Provider Name:
+P Mailing Address:
+P If payee is different from above complete this section
+P Payee Name:
+P Bill To:
+P Billing Number:
+P Client Name (Child):
+P Month Service Provided:
+T Type of Service | Dates | # of Hours | Rate Per Hour inclusive of PST if applicable | Total Amount
+T  |  |  | $ | $
+T  | TOTAL SERVICES |  |  | $
+T  | TOTAL GST / HST |  |  | $
+T  | TOTAL INVOICE AMOUNT |  |  | $
+== legal/scotus-loper-bright-22-451.pdf 82
+H1 SUPREME COURT OF THE UNITED STATES
+P Nos. 22–451 and 22–1219
+P LOPER BRIGHT ENTERPRISES, ET AL.,
+P ON WRIT OF CERTIORARI TO THE UNITED ... DISTRICT OF COLUMBIA CIRCUIT
+P RELENTLESS, INC., ET AL., PETITIONERS
+P ON WRIT OF CERTIORARI TO THE UNITED ... THE FIRST CIRCUIT
+P [June 28, 2024]
+P JUSTICE KAGAN, with whom JUSTICE SOTOMAYOR ... JACKSON join,* dissenting.
+P For 40 years, Chevron U. S. A. ... end of its interpretive work, that
+P *JUSTICE JACKSON did not participate in ... case in No. 22–1219.
+X Cite as: 603 U. S. ____ (2024)
+X KAGAN, J., dissenting
+== legal/uk-equality-act-2010.pdf 149
+H1 PART 2
+H2 GUIDANCE
+H3 Preliminary
+L This Part of this Schedule applies in ... to in section 6(5).
+H3 Examples
+L The guidance may give examples of—
+L effects which it would, or would not, ... substantial adverse effects;
+L substantial adverse effects which it would, ... regard as long-term.
+H3 Adjudicating bodies
+L In determining whether a person is a ... it thinks is relevant.
+L An adjudicating body is—
+L a court;
+L a tribunal;
+L a person (other than a court or ... of Part 6 (education).
+H3 Representations
+L Before issuing the guidance, the Minister must—
+L publish a draft of it;
+L consider any representations made to the Minister about the draft;
+L make such modifications as the Minister ... of the representations.
+H3 Parliamentary procedure
+L If the Minister decides to proceed ... be laid before Parliament.
+L If, before the end of the 40-day ... to the proposed guidance.
+L If no such resolution is made before ... form of the draft.
+L Sub-paragraph (2) does not prevent a ... being laid before Parliament.
+L The 40-day period—
+L begins on the date on which the ... on the later date);
+X Equality Act 2010 (c. 15)
+X 137
+== legal/us-code-title17.pdf 151
+P 90–416, by Public Law 91–417, by ... continued until Dec. 31, 1976.
+P Pub. L. 92–566, Oct. 25, 1972, 86 Stat. ... continued until Dec. 31, 1974.
+P Pub. L. 92–170, Nov. 24, 1971, 85 Stat. ... continued until Dec. 31, 1972.
+P Pub. L. 91–555, Dec. 17, 1970, 84 Stat. ... continued until Dec. 31, 1971.
+P Pub. L. 91–147, Dec. 16, 1969, 83 Stat. ... continued until Dec. 31, 1970.
+P Pub. L. 90–416, July 23, 1968, 82 Stat. ... continued until Dec. 31, 1969.
+P Pub. L. 90–141, Nov. 16, 1967, 81 Stat. ... continued until Dec. 31, 1968.
+P Pub. L. 89–142, Aug. 28, 1965, 79 Stat. ... continued until Dec. 31, 1967.
+P Pub. L. 87–668, Sept. 19, 1962, 76 Stat. ... continued until Dec. 31, 1965.
+H3 § 305. Duration of copyright: Terminal date
+P All terms of copyright provided by sections ... they would otherwise expire.
+P (Pub. L. 94–553, title I, § 101, ... 90 Stat. 2576.)
+H4 HISTORICAL AND REVISION NOTES
+H5 HOUSE REPORT NO. 94–1476
+P Under section 305, which has its counterpart ... from which the term is based.
+P Section 305 applies only to ... affected by section 305.
+P The terminal date section would change the ... from December 31 through December 31.
+P A special situation arises with respect to ... January 1, 1978, and December 31, 1978.
+H2 CHAPTER 4—COPYRIGHT NOTICE, DEPOSIT, AND REGISTRATION
+P Sec.
+L Notice of copyright: Visually perceptible copies.
+L Notice of copyright: Phonorecords of sound recordings.
+L Registration as prerequisite to certain remedies for infringement.
+H4 Editorial Notes
+H5 AMENDMENTS
+P 2008—Pub. L. 110–403, title I, ... before "infringement" in item 411.
+P 1988—Pub. L. 100–568, §§ 7(g), ... prerequisite to infringement suit".
+X Page 151
+X TITLE 17—COPYRIGHTS
+== letters/nz-treasury-letter-of-expectations-tvnz.pdf 2
+P 5 March 2025
+P Alastair Carruthers
+P Dear Alastair
+H2 SHAREHOLDING MINISTERS' 2025/26 EXPECTATIONS FOR TELEVISION NEW ZEALAND LIMITED
+P We are writing to outline how your ... TVNZ's business planning documents.
+H3 Government priorities
+P New Zealand is in a tight fiscal ... deficit reached $12.9 billion.
+P Getting the Government's books back in ... culture of fiscal discipline.
+P We continue to expect boards to consider ... your board will continue to:
+L run a profitable business, focus resources, ... for the Crown as owner;
+L emphasise distributions to the Crown, especially ... the balance sheet; and
+L set ambitious targets and develop robust performance measures.
+P We also noted TVNZ should be prepared ... of cost management, ability to
+== letters/us-house-letter-china-strategy-2024.pdf 2
+H2 Investing in Our Strength
+P With respect to the first pillar, the ... public and private investment.3
+P At the same time, the United States ... bulk sensitive American data.5
+P to realize and defend the democratic values ... Strategy-10.2022.pdf.
+P 2 See, e.g., Fact Sheet: ... jobs-strengthen-supply-chains-and-counter-china/.
+P 3 Remarks on Executing a Modern American ... director-brian-deese/.
+P 4 Executive Order on Addressing United States ... countries-of-concern/.
+P 5 Executive Order on Preventing Access to ... countries-of-concern/.
+X The Honorable James Comer
+== manuals/gnu-bash-manual.pdf 13
+P specified by the ANSI C standard. ... are decoded as follows:
+P \a alert (bell)
+P \b backspace
+P \n newline
+P \r carriage return
+P \t horizontal tab
+P \v vertical tab
+P \nnn The eight-bit character whose value ... three octal digits).
+P \xHH The eight-bit character whose value ... two hex digits).
+P \cx A control-x character.
+P The expanded result is single-quoted, as ... had not been present.
+H4 3.1.2.5 Locale-Specific Translation
+P Prefixing a double-quoted string with a ... instead of double-quoted.
+X Chapter 3: Basic Shell Features
+== manuals/gnu-gawk-manual.pdf 138
+P expression used to open the file ... example becomes the following:
+P sortcom = "sort -r names" ... close(sortcom)
+P This helps avoid hard-to-find typographical errors ... closing an output file:
+L To write a file and read it ... reading it with getline.
+L To write numerous files, successively, in ... has finished writing it.
+L To make a command finish. When output ... the pipe is closed.
+L To run the same program a second ... to the first run!
+P For example, suppose a program pipes output ... makes a separate message.
+P If you use more files than the ... consider something like this:
+P { ... }
+P This example creates a new pipeline based ... descriptors for more pipelines.
+X 118 GAWK: Effective AWK Programming
+== newsletters/dallasfed-southwest-economy-2008-issue1.pdf 4
+H2 Extreme Construction and Lending
+P Seeds of the storm were sown during ... manufacturers of construction-related products.
+P With plentiful land and labor, Texas ... homes than salary incomes permitted.
+P Rising home prices fueled consumer spending ... national consumer spending spree.
+P The concept of spending wealth from rising ... spending began to slow.
+P In early 2007, uncertainty about the true ... the risk of price declines.
+P Lenders pulled back from real estate investments ... nonresidential—is on hold.
+P The adjustment in housing and credit markets isn't over.
+P The banking system is welcoming back many ... lack of bank capital.
+P Home construction is still dipping, and ... homeowners are modifying their
+H2 Texas' Advantages
+P Texas will be affected by these economic ... outpace the nation in growth.
+P The global advantage. Texas exports more ... when U.S. demand slows.
+P In 2007, international demand was strong ... a cost advantage.
+P Over the past year, U.S. and ... Singapore and Taiwan.
+P The state has received less of a ... the slowing U.S. economy.
+P The energy advantage. Texas is one ... natural gas and gasoline.
+P High energy costs dampen economic activity ... in the state. Producers
+X Southwest Economy
+X FEDERAL RESERVE BANK OF DALLAS • JANUARY/FEBRUARY 2008
+== nonenglish/de-grundgesetz-gesetze-im-internet.pdf 38
+P mit einem Tilgungsplan zu verbinden. Die ... Zeitraumes zu erfolgen.
+H2 X a. Verteidigungsfall
+H3 Art 115a
+P (1) Die Feststellung, daß das Bundesgebiet ... der Mitglieder des Bundestages.
+P (2) Erfordert die Lage unabweisbar ein ... Mehrheit seiner Mitglieder.
+P (3) Die Feststellung wird vom Bundespräsidenten ... die Umstände es zulassen.
+P (4) Wird das Bundesgebiet mit Waffengewalt ... die Umstände es zulassen.
+P (5) Ist die Feststellung des Verteidigungsfalles ... der Gemeinsame Ausschuß.
+H3 Art 115b
+P Mit der Verkündung des Verteidigungsfalles geht ... den Bundeskanzler über.
+H3 Art 115c
+P (1) Der Bund hat für den ... Zustimmung des Bundesrates.
+P (2) Soweit es die Verhältnisse während ... für den Verteidigungsfall
+L bei Enteignungen abweichend von Artikel 14 ... vorläufig geregelt werden,
+L für Freiheitsentziehungen eine von Artikel 104 ... tätig werden konnte.
+P (3) Soweit es zur Abwehr eines ... zu wahren ist.
+P (4) Bundesgesetze nach den Absätzen 1 ... angewandt werden.
+H3 Art 115d
+X Ein Service des Bundesministerium der Justiz
+X - Seite 38 von 51 -
+== nonenglish/zh-china-embassy-xiaokang.pdf 11
+P 产生、对人大负责、受人大监督 ... 提供了坚实的法律制度保障。
+P 社会公平正义不断彰显。 ... 的目标不断实现。
+H3 （三）文化更加繁荣发展
+P 全面小康，是物质文明和精神文明 ... 精神力量显著增强。
+P 人民共同奋斗的思想基础更加牢固。 ... 共同体意识不断铸牢。
+P 人民精神文化生活日益丰富活跃 ... 人们足不出
+== reports/goldman-annual-2024.pdf 94
+P The table below presents our FICC ... consolidated statements of earnings.
+T $ in millions | FICC | Equities
+T Year Ended December 2024 |  |
+T Market making | $ 9,020 | $ 9,370
+T Commissions and fees | – | 4,289
+T Other principal transactions | 1,203 | 68
+T Net interest income | 2,981 | (296)
+T Total | $13,204 | $13,431
+T Year Ended December 2023 |  |
+T Market making | $10,632 | $ 7,606
+T Commissions and fees | – | 3,736
+T Other principal transactions | 656 | 81
+T Net interest income | 772 | 126
+T Total | $12,060 | $11,549
+T Year Ended December 2022 |  |
+T Market making | $12,422 | $ 6,212
+T Commissions and fees | – | 3,791
+T Other principal transactions | 377 | 41
+T Net interest income | 1,877 | 944
+T Total | $14,676 | $10,988
+P In the table above:
+L See "Net Revenues" for information about ... net interest income by segment.
+L The primary driver of net revenues ... periods was client activity.
+L The increase in net interest income ... of the related inventory.
+P The table below presents our financial ... and underwriting transaction volumes.
+T  | Year Ended December |  |
+T $ in billions | 2024 | 2023 | 2022
+T Announced mergers and acquisitions | $ 1,037 | $ 933 | $ 1,173
+T Completed mergers and acquisitions | $ 901 | $ 1,012 | $ 1,356
+T Equity and equity-related offerings | $ 57 | $ 43 | $ 33
+T Debt offerings | $ 295 | $ 209 | $ 223
+P In the table above:
+L Volumes are per Dealogic.
+L Announced and completed mergers and acquisitions ... value of a transaction.
+L Equity and equity-related offerings includes Rule ... offerings and rights offerings.
+L Debt offerings includes non-convertible preferred ... and excludes leveraged loans.
+P In January 2025, we formed the Capital ... markets continue to grow.
+P Operating Environment. During 2024, Global ... of the national elections.
+P In investment banking, industry-wide debt ... remained below historical averages.
+P In interest rates, the yields on ... the end of 2023.
+P In the future, if market and economic ... would likely be negatively impacted.
+X THE GOLDMAN SACHS GROUP, INC. AND SUBSIDIARIES
+X Goldman Sachs 2024 Form 10-K
+== reports/worldbank-changing-wealth-of-nations-2024.pdf 148
+H2 FORESTS
+P The value of forests is estimated for ... by the following equation:
+P where Rt is the rent for year ... are calculated as:
+P where πt denotes unit rents, equal to ... on FAO's Forest Resource Assessment 2020.
+P The value of non-timber forest ecosystem services ... relied on opportunity cost values.
+P Key datasets used to estimate non-timber forest ... of forest around the globe.
+P The annual value of non-timber forest ecosystem ... by the following equation:
+P where S is the sum of per ... cover in the future.
+P The value of forest carbon retention services ... of the wealth accounts.
+X MEASURING COMPONENTS OF COMPREHENSIVE WEALTH
+X REVISITING THE MEASUREMENT OF COMPREHENSIVE WEALTH
+== slides/cs224n-spr2024-lecture2.pdf 25
+H1 Intrinsic word vector evaluation
+L Word Vector Analogies
+P man:woman :: king:?
+L Evaluate word vectors by how well their ... syntactic analogy questions
+L Discarding the input words from the search (!!!)
+L Problem: What if the information is there but not linear?
+X 25

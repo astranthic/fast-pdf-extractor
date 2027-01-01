@@ -48,5 +48,12 @@ for (const [name, lib] of [["import", esm], ["require", cjs]]) {
     got.forEach((d, k) => assert.equal(d.text.trim(), `File ${k}`));
   });
 
+  test(`${name}: markdown`, async () => {
+    const doc = await lib.extract(new Response(pdf("Hello world")), { markdown: true });
+    assert.equal(doc.markdown, "Hello world\n");
+    assert.equal(doc.text.trim(), "Hello world");
+    assert.equal("markdown" in (await lib.extract(pdf("Hello"))), false);
+  });
+
   test(`${name}: tables`, async () => assert.deepEqual(await lib.tables(pdf("No table")), []));
 }

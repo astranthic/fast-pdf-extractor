@@ -1,7 +1,7 @@
 // The library is WebAssembly inside a JavaScript file, so that no bundler has
 // to be told about it. It is loaded at the first call.
 
-const TEXT = 0, TABLES = 1;
+const TEXT = 0, TABLES = 1, MARKDOWN = 2;
 /** WebAssembly memory never shrinks: above this, start afresh. */
 const LARGE = 256 * 1024 * 1024;
 
@@ -67,13 +67,17 @@ async function read(source, what) {
   }
 }
 
-/** Reads the text of a PDF. */
-export async function extract(source) {
-  const { text, pages } = await read(source, TEXT);
-  return { text, pages: pages ? text.split("\f") : [], pageCount: pages };
+/** Reads the text of a PDF; with `{ markdown: true }` also as Markdown. */
+export async function extract(source, options) {
+  // Read once: the body of a Response cannot be read again.
+  const data = await bytesOf(source);
+  const { text, pages } = await read(data, TEXT);
+  const doc = { text, pages: pages ? text.split("\f") : [], pageCount: pages };
+  if (options?.markdown) doc.markdown = (await read(data, MARKDOWN)).text;
+  return doc;
 }
 
-/** Finds the tables that have a caption such as "Table 3". */
+/** Finds the tables, with a caption such as "Table 3" or without. */
 export async function tables(source) {
   return JSON.parse((await read(source, TABLES)).text);
 }

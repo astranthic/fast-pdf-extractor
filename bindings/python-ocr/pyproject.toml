@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fast-pdf-extractor-ocr"
+version = "0.5.0"
+description = "The OCR models of fast-pdf-extractor[ocr] (PaddleOCR, Apache 2.0)"
+readme = "README.md"
+requires-python = ">=3.9"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+
+[project.urls]
+Source = "https://github.com/astranthic/fast-pdf-extractor"
+
+[tool.setuptools]
+packages = ["fast_pdf_extractor_ocr"]
+
+[tool.setuptools.package-data]
+fast_pdf_extractor_ocr = ["models/*"]
