@@ -411,6 +411,8 @@ fn sidebar(rows: &[Vec<Word>], g: &mut Gutter, on_left: bool, size: f32) -> bool
     let mid = g.mid();
     let (mut narrow, mut wide, mut words, mut letters) = (0.0f32, 0.0f32, 0, 0);
     let (mut end, mut last) = (f32::MIN, f32::MIN);
+    // Rows of the other side, and those of them that reach to the strip.
+    let (mut rows_there, mut at_strip) = (0, 0);
     // The run of lines that leads up to the prose.
     let (mut first, mut above, mut before, mut both) = (f32::MIN, f32::MIN, size, false);
     for row in rows {
@@ -439,10 +441,13 @@ fn sidebar(rows: &[Vec<Word>], g: &mut Gutter, on_left: bool, size: f32) -> bool
         if let (Some(a), Some(b)) = (other.first(), other.last()) {
             wide = wide.max(b.x1 - a.x0);
             end = end.max(y);
+            rows_there += 1;
+            at_strip += (if on_left { a.x0 <= g.x1 + 3.0 * size } else { b.x1 >= g.x0 - 4.0 * size }) as u32;
         }
     }
     (g.top, g.bottom) = (first.max(g.top), end.max(last));
-    narrow < 0.5 * wide && words >= 8 && 2 * letters > words
+    // The prose begins at this strip, not somewhere beyond it.
+    narrow < 0.5 * wide && words >= 8 && 2 * letters > words && 5 * at_strip >= 3 * rows_there
 }
 
 /// Two columns of tables: lines across that all end before a strip, others

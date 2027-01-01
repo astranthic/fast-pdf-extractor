@@ -19,6 +19,16 @@ The text path is untouched. Blocks are built from `layout` (every character with
 
 `add_lines` puts OCR lines in as characters. npm: `extract(source, { markdown: true })`.
 
+## Sidebars, framed titles, wrapped cells
+
+- A **sidebar** (article history, keywords) has its own baselines, off those of the text beside it, and often short lines.
+  Such a strip counts as a gutter when the prose begins at it; the sidebar is read first, from where it starts to where it ends.
+  It needs at least one line where both sides stand together: without one no strip is looked for.
+- Rules of one width around a **title block** are no table: too many of its lines are single, wide and in the middle.
+- **Cells centred** in their rows: every line with several cells has as many lines above its middle as below.
+  Only then are lines joined, and only then do labels that have lines of their own make a column.
+- Lines dropped from a table as notes stay in the text, and two cells that start at one place are joined, not overwritten.
+
 ## Scores
 
 Truth: 25 tune and 25 exam pages written by hand from page pictures (`race/truth/`). **The exam pages were not scored.**
@@ -69,6 +79,7 @@ Python test files pass, npm 12 of 12 (built before those commits).
 - A term and its definition side by side become one paragraph.
 - Figures: axis labels and diagram text come out as short paragraphs.
 - Multi-row or unruled table headings are sometimes merged or left outside the table.
+- Cells wrapped at the top of their rows, or in two columns at once, still come out as a row per line.
 - Where a file has text clipped away or under 1.6 points it is left out, though plain text has it (hmrc-sa100 page 1: whole
   form pages as thumbnails; pages 2 to 10 lose nothing).
 

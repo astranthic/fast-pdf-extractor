@@ -1333,6 +1333,53 @@ mod tests {
     }
 
     #[test]
+    fn a_sidebar_is_not_mixed_into_the_text_beside_it() {
+        let side = ["Article history:", "Received: 11 Feb 2026", "Accepted: 29 Apr 2026", "Online: 30 April", "Keywords:", "Risk Analysis; Planning", "Capacity; Terrorism", "Effectiveness; Libya"];
+        let mut c: String = side.iter().enumerate().map(|(k, t)| text(40.0, 103.0 + 10.0 * k as f32, t)).collect();
+        c += &(text(40.0, 88.0, "Information") + &text(200.0, 88.0, "ABSTRACT"));
+        c += &(0..9).map(|k| text(200.0, 100.0 + 10.0 * k as f32, "the abstract goes on in its own lines and nothing else stands in it")).collect::<String>();
+        let b = read(&c);
+        let all = b.iter().map(|b| b.text.as_str()).collect::<Vec<_>>().join("\n");
+        let abstract_ = vec!["the abstract goes on in its own lines and nothing else stands in it"; 9].join(" ");
+        assert!(all.contains(&abstract_), "{all}");
+    }
+
+    #[test]
+    fn cells_set_in_the_middle_of_their_rows() {
+        let mut c = String::new();
+        let mut y = 200.0;
+        c += &(text(72.0, y, "Relation") + &text(300.0, y, "Value") + &text(420.0, y, "Effect"));
+        for (name, value) in [("Leadership", "0.118"), ("Agility", "0.176"), ("Engagement", "0.291")] {
+            c += &text(72.0, y + 20.0, name);
+            c += &(text(300.0, y + 27.0, value) + &text(420.0, y + 27.0, "Small"));
+            c += &text(72.0, y + 34.0, "on Performance");
+            y += 28.0;
+        }
+        for line in [188.0, 208.0, 300.0] {
+            c += &format!("60 {} 420 0.5 re f\n", 800.0 - line);
+        }
+        let b = read(&("BT /F 10 Tf 72 630 Td (Table 1. Effect sizes) Tj ET\n".to_string() + &c));
+        let t = b.iter().find(|b| b.kind == Kind::Table).unwrap_or_else(|| panic!("{b:?}"));
+        assert_eq!(t.rows.len(), 4, "{:?}", t.rows);
+        assert_eq!(t.rows[1], ["Leadership on Performance", "0.118", "Small"]);
+    }
+
+    #[test]
+    fn a_framed_title_is_no_table() {
+        let mut c = String::new();
+        for (x, y, t) in [(100.0, 210.0, "THE EFFECT OF DIGITAL LEADERSHIP ON THE WORK OF PEOPLE IN OFFICES"), (150.0, 230.0, "AND ON WHAT THEY GET DONE IN A YEAR OF IT"), (170.0, 250.0, "Arien Anjar Suharso and Andi Nu Graha, Malang")] {
+            c += &text(x, y, t);
+        }
+        c += &(text(90.0, 280.0, "Submitted:") + &text(250.0, 280.0, "Revised:") + &text(420.0, 280.0, "Accepted:"));
+        c += &(text(90.0, 292.0, "12 August 2026") + &text(250.0, 292.0, "17 August 2026") + &text(420.0, 292.0, "27 August 2026"));
+        for line in [190.0, 265.0, 300.0] {
+            c += &format!("72 {} 460 0.5 re f\n", 800.0 - line);
+        }
+        let b = read(&c);
+        assert!(b.iter().all(|b| b.kind != Kind::Table), "{b:?}");
+    }
+
+    #[test]
     fn contents_and_prose_are_no_tables() {
         let toc: &[&[&str]] = &[&["Introduction", "1"], &["The method", "4"], &["The results", "9"], &["Conclusions", "15"], &["References", "17"]];
         let b = read(&tables(toc, &[72.0, 450.0]));
