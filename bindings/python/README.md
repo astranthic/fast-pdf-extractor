@@ -26,8 +26,18 @@ for table in fast_pdf_extractor.tables("paper.pdf"):
     print(table.page, table.caption, table.rows)
 ```
 
-Other Python threads keep running while a PDF is read. Scanned pages give no text (there is no OCR), and files that need a password
-raise `PDFError`.
+Other Python threads keep running while a PDF is read, and files that need a password raise `PDFError`.
+
+## Markdown and OCR
+
+```python
+doc = fast_pdf_extractor.extract("paper.pdf", markdown=True)
+print(doc.markdown)                 # headings, lists, code, tables, links
+
+text = fast_pdf_extractor.extract("scan.pdf", ocr=True).text    # pages that are only a picture
+```
+
+`ocr=True` needs the OCR package and its models: `pip install "fast-pdf-extractor[ocr]"`. Handwriting still gives poor lines.
 
 ## Fill a structure
 
