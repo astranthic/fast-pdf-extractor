@@ -65,9 +65,11 @@ impl<'d> Scan<'d> {
 
     /// The pages that are to be read, as lines of tab-separated fields:
     ///
-    ///     P page width height
-    ///     I object a b c d e f x0 y0 x1 y1 colour    a picture, in paint order
-    ///     T x0 y0 x1 y1 text                         a line of the page's own text
+    /// ```text
+    /// P page width height
+    /// I object a b c d e f x0 y0 x1 y1 colour    a picture, in paint order
+    /// T x0 y0 x1 y1 text                         a line of the page's own text
+    /// ```
     ///
     /// The matrix `a..f` takes the unit square of the picture to the page (first
     /// row at 1), `x0..y1` is the part that is not clipped away.
